@@ -80,6 +80,9 @@ export const useAdminStore = defineStore('admin', {
 
     importSubmitting: false,
 
+    // Jumlah laporan bantuan berstatus "baru" (untuk badge sidebar & dashboard).
+    newTickets: 0,
+
     error: null,
   }),
 
@@ -106,6 +109,16 @@ export const useAdminStore = defineStore('admin', {
         this.error = err.response?.data?.message || 'Gagal memuat statistik dashboard.'
       } finally {
         this.statsLoading = false
+      }
+    },
+
+    async fetchNewTickets() {
+      try {
+        const res = await api.get('/help-tickets', { params: { status: 'baru' } })
+        const list = Array.isArray(res.data) ? res.data : res.data?.data || []
+        this.newTickets = list.length
+      } catch (err) {
+        this.newTickets = 0
       }
     },
 
@@ -414,6 +427,24 @@ export const useAdminStore = defineStore('admin', {
         page.children = res.data.children || []
       } catch (err) {
         this.error = err.response?.data?.message || 'Gagal memuat sub halaman.'
+      }
+    },
+    // Muat seluruh pohon halaman (anak level dalam dimuat bertahap), 6 request sekaligus.
+    // Halaman yang gagal dimuat dilewati supaya tidak diulang terus.
+    async loadFullTree(cats = this.categories) {
+      const skipped = new Set()
+      for (let round = 0; round < 8; round++) {
+        const queue = []
+        const walk = (pages) =>
+          (pages || []).forEach((p) => {
+            if (p.children === undefined) { if (!skipped.has(p.id)) queue.push(p) } else walk(p.children)
+          })
+        cats.forEach((c) => walk(c.pages))
+        if (!queue.length) break
+        for (let i = 0; i < queue.length; i += 6) {
+          await Promise.all(queue.slice(i, i + 6).map((p) => this.loadPageChildren(p)))
+        }
+        queue.forEach((p) => { if (p.children === undefined) skipped.add(p.id) })
       }
     },
     async importDocx({ file, categoryId, title, slug, parentId }) {

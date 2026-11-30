@@ -1,52 +1,158 @@
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import {
+  Plus, Search, SearchX, X, ArrowUpDown, ArrowUp, ArrowDown, Ellipsis,
+  Eye, Pencil, ShieldCheck, UserCheck, UserX, Trash2,
+} from 'lucide-vue-next'
 import { useAdminStore } from '../../stores/admin'
 import { useAuthStore } from '../../stores/auth'
+import ConfirmDialog from '../../components/admin/ConfirmDialog.vue'
 
 const admin = useAdminStore()
 const auth = useAuthStore()
 
-const ROLE_OPTIONS = ['admin', 'editor', 'viewer']
+const ROLES = [
+  { value: 'admin', label: 'Admin', icon: ShieldCheck },
+  { value: 'editor', label: 'Editor', icon: Pencil },
+  { value: 'viewer', label: 'Viewer', icon: Eye },
+]
+const roleMeta = (u) => ROLES.find((r) => r.value === roleOf(u)) || ROLES[2]
+const roleOf = (u) => (u.roles || []).map((r) => r.name ?? r)[0] || 'viewer'
 
+/* ---------- Data & turunan ---------- */
+// Akun "pending" ditangani di halaman Akses Pengguna, jadi tidak ikut daftar ini.
+const isActive = (u) => !u.status || u.status === 'approved'
+const isSelf = (u) => u.id === auth.user?.id
+const members = computed(() => admin.users.filter((u) => u.status !== 'pending'))
+const counts = computed(() => ({
+  all: members.value.length,
+  active: members.value.filter(isActive).length,
+  inactive: members.value.filter((u) => !isActive(u)).length,
+}))
+
+const tab = ref('all') // all | active | inactive
+const q = ref('')
+const roleFilter = ref('')
+const sortKey = ref('joined') // name | joined
+const sortDir = ref('desc')
+
+const filtersOn = computed(() => !!q.value.trim() || !!roleFilter.value || tab.value !== 'all')
+function resetFilters() { q.value = ''; roleFilter.value = ''; tab.value = 'all' }
+
+function toggleSort(key) {
+  if (sortKey.value === key) sortDir.value = sortDir.value === 'asc' ? 'desc' : 'asc'
+  else { sortKey.value = key; sortDir.value = key === 'name' ? 'asc' : 'desc' }
+}
+
+const rows = computed(() => {
+  const term = q.value.trim().toLowerCase()
+  const list = members.value.filter((u) => {
+    if (tab.value === 'active' && !isActive(u)) return false
+    if (tab.value === 'inactive' && isActive(u)) return false
+    if (roleFilter.value && roleOf(u) !== roleFilter.value) return false
+    if (term && !`${u.name || ''} ${u.email || ''}`.toLowerCase().includes(term)) return false
+    return true
+  })
+  const dir = sortDir.value === 'asc' ? 1 : -1
+  return list.sort((a, b) => {
+    if (sortKey.value === 'name') return dir * (a.name || a.email || '').localeCompare(b.name || b.email || '', 'id')
+    return dir * (new Date(a.created_at || 0) - new Date(b.created_at || 0))
+  })
+})
+
+const initials = (u) => {
+  const parts = (u.name || u.email || '?').trim().split(/\s+/).filter(Boolean)
+  return (parts.length > 1 ? parts[0][0] + parts[1][0] : parts[0].slice(0, 2)).toUpperCase()
+}
+const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '—')
+
+onMounted(() => {
+  admin.error = null
+  admin.fetchUsers()
+  document.addEventListener('click', closeMenu)
+  window.addEventListener('keydown', onKey)
+  window.addEventListener('resize', closeMenu)
+  window.addEventListener('scroll', closeMenu, true)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('click', closeMenu)
+  window.removeEventListener('keydown', onKey)
+  window.removeEventListener('resize', closeMenu)
+  window.removeEventListener('scroll', closeMenu, true)
+})
+
+/* ---------- Pilihan baris & aksi massal ---------- */
+const selectedIds = ref([])
+watch([tab, q, roleFilter], () => { selectedIds.value = [] })
+
+const selectable = computed(() => rows.value.filter((u) => !isSelf(u)))
+const allChecked = computed(() => selectable.value.length > 0 && selectable.value.every((u) => selectedIds.value.includes(u.id)))
+function toggleAll() { selectedIds.value = allChecked.value ? [] : selectable.value.map((u) => u.id) }
+function toggleRow(u) {
+  selectedIds.value = selectedIds.value.includes(u.id)
+    ? selectedIds.value.filter((id) => id !== u.id)
+    : [...selectedIds.value, u.id]
+}
+const selectedUsers = computed(() => members.value.filter((u) => selectedIds.value.includes(u.id)))
+const canDeactivate = computed(() => selectedUsers.value.some(isActive))
+const canActivate = computed(() => selectedUsers.value.some((u) => !isActive(u)))
+
+const bulkBusy = ref(false)
+async function runBatch(list, fn) {
+  bulkBusy.value = true
+  admin.error = null
+  let failed = 0
+  for (const u of list) {
+    try { await fn(u) } catch (e) { failed++ }
+  }
+  bulkBusy.value = false
+  selectedIds.value = []
+  if (failed) admin.error = `${failed} dari ${list.length} pengguna gagal diproses.`
+}
+const bulkDeactivate = () => runBatch(selectedUsers.value.filter(isActive), (u) => admin.rejectUser(u.id))
+const bulkActivate = () => runBatch(selectedUsers.value.filter((u) => !isActive(u)), (u) => admin.approveUser(u.id))
+
+/* ---------- Menu "···" per baris ---------- */
+const menu = ref(null) // { user, style }
+function openMenu(u, e) {
+  if (menu.value?.user.id === u.id) { menu.value = null; return }
+  const r = e.currentTarget.getBoundingClientRect()
+  const right = `${Math.max(8, window.innerWidth - r.right)}px`
+  const fitsBelow = r.bottom + 150 < window.innerHeight
+  menu.value = {
+    user: u,
+    style: fitsBelow ? { top: `${r.bottom + 4}px`, right } : { bottom: `${window.innerHeight - r.top + 4}px`, right },
+  }
+}
+function closeMenu() { if (menu.value) menu.value = null }
+
+async function toggleActive(u) {
+  closeMenu()
+  try { isActive(u) ? await admin.rejectUser(u.id) : await admin.approveUser(u.id) }
+  catch (e) { admin.error = e.response?.data?.message || 'Gagal mengubah status.' }
+}
+
+/* ---------- Dialog tambah / ubah ---------- */
 const showForm = ref(false)
 const editingId = ref(null)
 const saving = ref(false)
 const formError = ref('')
-
-const form = reactive({
-  name: '',
-  email: '',
-  password: '',
-  role: 'viewer',
-})
-
-onMounted(() => {
-  admin.fetchUsers()
-})
+const form = reactive({ name: '', email: '', password: '', role: 'viewer' })
 
 function openCreate() {
   editingId.value = null
-  form.name = ''
-  form.email = ''
-  form.password = ''
-  form.role = 'viewer'
+  Object.assign(form, { name: '', email: '', password: '', role: 'viewer' })
   formError.value = ''
   showForm.value = true
 }
-
-function openEdit(user) {
-  editingId.value = user.id
-  form.name = user.name || ''
-  form.email = user.email || ''
-  form.password = ''
-  form.role = (user.roles || []).map((r) => r.name ?? r)[0] || 'viewer'
+function openEdit(u) {
+  closeMenu()
+  editingId.value = u.id
+  Object.assign(form, { name: u.name || '', email: u.email || '', password: '', role: roleOf(u) })
   formError.value = ''
   showForm.value = true
 }
-
-function closeForm() {
-  showForm.value = false
-}
+function closeForm() { if (!saving.value) showForm.value = false }
 
 async function submitForm() {
   saving.value = true
@@ -54,199 +160,232 @@ async function submitForm() {
   try {
     const payload = { name: form.name, email: form.email, role: form.role }
     if (form.password) payload.password = form.password
-
-    if (editingId.value) {
-      await admin.updateUser(editingId.value, payload)
-    } else {
-      await admin.createUser(payload)
-    }
+    if (editingId.value) await admin.updateUser(editingId.value, payload)
+    else await admin.createUser(payload)
     showForm.value = false
   } catch (err) {
-    formError.value = err.response?.data?.message || 'Gagal menyimpan user.'
+    const data = err.response?.data
+    formError.value = Object.values(data?.errors || {})[0]?.[0] || data?.message || 'Gagal menyimpan pengguna.'
   } finally {
     saving.value = false
   }
 }
 
-async function removeUser(user) {
-  if (!confirm(`Hapus user "${user.name || user.email}"?`)) return
-  try {
-    await admin.deleteUser(user.id)
-  } catch (err) {
-    alert(err.response?.data?.message || 'Gagal menghapus user.')
-  }
+/* ---------- Konfirmasi hapus ---------- */
+const deleteTargets = ref([])
+const askDelete = (list) => { closeMenu(); deleteTargets.value = list }
+const deleteTitle = computed(() => deleteTargets.value.length === 1
+  ? `Hapus ${deleteTargets.value[0].name || deleteTargets.value[0].email}?`
+  : `Hapus ${deleteTargets.value.length} pengguna?`)
+const deleteMessage = computed(() => deleteTargets.value.length === 1
+  ? 'Akun dan aksesnya ke portal akan dihapus permanen.'
+  : 'Akun dan akses semua pengguna terpilih ke portal akan dihapus permanen.')
+async function confirmDelete() {
+  const list = deleteTargets.value
+  deleteTargets.value = []
+  await runBatch(list, (u) => admin.deleteUser(u.id))
 }
 
-const STATUS = { approved: 'Aktif', pending: 'Menunggu', rejected: 'Ditolak' }
-function statusLabel(s) { return STATUS[s || 'approved'] || s }
-async function approve(u) {
-  try { await admin.approveUser(u.id) } catch (e) { admin.error = e.response?.data?.message || 'Gagal menyetujui akun.' }
-}
-async function reject(u) {
-  if (!confirm(`Tolak pendaftaran ${u.email}?`)) return
-  try { await admin.rejectUser(u.id) } catch (e) { admin.error = e.response?.data?.message || 'Gagal menolak akun.' }
-}
-
-function currentRole(u) { return (u.roles || []).map((r) => r.name ?? r)[0] || 'viewer' }
-function badgeClass(u) { const st = u.status || 'approved'; return st === 'approved' ? 'active' : st === 'pending' ? 'pending' : '' }
-async function changeRole(u, role) {
-  try { await admin.updateUser(u.id, { name: u.name, email: u.email, role }) }
-  catch (e) { admin.error = e.response?.data?.message || 'Gagal mengubah peran.' }
-}
-
-function roleLabel(user) {
-  return (user.roles || []).map((r) => r.name ?? r).join(', ') || '-'
+function onKey(e) {
+  if (e.key !== 'Escape') return
+  if (menu.value) closeMenu()
+  else if (showForm.value) closeForm()
 }
 </script>
 
 <template>
-  <div class="users-page">
-    <div class="page-head">
-      <h2>Manajemen Pengguna</h2>
-      <button class="btn-primary" @click="openCreate">+ Tambah Pengguna</button>
+  <div class="usr">
+    <header class="adm-pagehead">
+      <div>
+        <h2>Pengguna</h2>
+        <p>Kelola akun, peran, dan status pengguna portal.</p>
+      </div>
+      <button type="button" class="adm-btn dark" @click="openCreate">
+        <Plus :size="14" :stroke-width="2" aria-hidden="true" /> Tambah Pengguna
+      </button>
+    </header>
+
+    <p v-if="admin.error" class="error usr-error" role="alert">{{ admin.error }}</p>
+
+    <div class="usr-tabs" role="tablist" aria-label="Filter status">
+      <button v-for="t in [['all', 'Semua'], ['active', 'Aktif'], ['inactive', 'Nonaktif']]" :key="t[0]" type="button" role="tab" :aria-selected="tab === t[0]" :class="{ on: tab === t[0] }" @click="tab = t[0]">
+        {{ t[1] }} <span>{{ counts[t[0]] }}</span>
+      </button>
     </div>
 
-    <p v-if="admin.error" class="error">{{ admin.error }}</p>
+    <!-- Bar aksi massal menggantikan baris filter saat ada yang dipilih -->
+    <div v-if="selectedIds.length" class="usr-bar usr-bulk" role="toolbar" aria-label="Aksi untuk pengguna terpilih">
+      <b>{{ selectedIds.length }}</b> <span class="usr-muted">dipilih</span>
+      <button type="button" class="adm-btn sm" :disabled="bulkBusy || !canDeactivate" @click="bulkDeactivate"><UserX :size="14" :stroke-width="1.8" aria-hidden="true" /> Nonaktifkan</button>
+      <button type="button" class="adm-btn sm" :disabled="bulkBusy || !canActivate" @click="bulkActivate"><UserCheck :size="14" :stroke-width="1.8" aria-hidden="true" /> Aktifkan</button>
+      <button type="button" class="adm-btn sm warn-text" :disabled="bulkBusy" @click="askDelete(selectedUsers)"><Trash2 :size="14" :stroke-width="1.8" aria-hidden="true" /> Hapus</button>
+      <button type="button" class="usr-link" :disabled="bulkBusy" @click="selectedIds = []">Batal</button>
+    </div>
+    <div v-else class="usr-bar">
+      <label class="usr-search">
+        <Search :size="14" :stroke-width="2" aria-hidden="true" />
+        <input v-model="q" type="search" placeholder="Cari nama atau email…" aria-label="Cari nama atau email" />
+      </label>
+      <select v-model="roleFilter" class="adm-sel" aria-label="Filter peran">
+        <option value="">Semua peran</option>
+        <option v-for="r in ROLES" :key="r.value" :value="r.value">{{ r.label }}</option>
+      </select>
+      <button v-if="filtersOn" type="button" class="usr-link" @click="resetFilters"><X :size="13" :stroke-width="2" aria-hidden="true" /> Reset</button>
+    </div>
 
-    <div class="adm-card">
-      <div class="adm-scroll">
-        <table v-if="admin.users.length" class="adm-table">
+    <div class="adm-tablecard">
+      <div class="adm-tablescroll">
+        <table class="adm-tbl">
           <thead>
-            <tr><th>Pengguna</th><th>Email</th><th>Peran</th><th>Status</th><th>Aksi</th></tr>
+            <tr>
+              <th class="col-check">
+                <input type="checkbox" :checked="allChecked" :disabled="!selectable.length" aria-label="Pilih semua pengguna" @change="toggleAll" />
+              </th>
+              <th aria-sort="none">
+                <button type="button" class="adm-sort" :class="{ on: sortKey === 'name' }" @click="toggleSort('name')">
+                  Pengguna
+                  <ArrowUpDown v-if="sortKey !== 'name'" :size="12" :stroke-width="2" aria-hidden="true" />
+                  <component :is="sortDir === 'asc' ? ArrowUp : ArrowDown" v-else :size="12" :stroke-width="2" aria-hidden="true" />
+                </button>
+              </th>
+              <th>Peran</th>
+              <th>Status</th>
+              <th>
+                <button type="button" class="adm-sort" :class="{ on: sortKey === 'joined' }" @click="toggleSort('joined')">
+                  Bergabung
+                  <ArrowUpDown v-if="sortKey !== 'joined'" :size="12" :stroke-width="2" aria-hidden="true" />
+                  <component :is="sortDir === 'asc' ? ArrowUp : ArrowDown" v-else :size="12" :stroke-width="2" aria-hidden="true" />
+                </button>
+              </th>
+              <th class="col-act"><span class="usr-sr">Aksi</span></th>
+            </tr>
           </thead>
           <tbody>
-            <tr v-for="u in admin.users" :key="u.id">
-              <td><b>{{ u.name }}</b><small v-if="u.created_at">daftar {{ String(u.created_at).slice(0, 10) }}</small></td>
-              <td>{{ u.email }}</td>
-              <td>
-                <select class="adm-select sm" :value="currentRole(u)" :disabled="u.id === auth.user?.id" @change="changeRole(u, $event.target.value)">
-                  <option v-for="r in ROLE_OPTIONS" :key="r" :value="r">{{ r.charAt(0).toUpperCase() + r.slice(1) }}</option>
-                </select>
+            <tr v-for="u in rows" :key="u.id" :class="{ sel: selectedIds.includes(u.id) }">
+              <td class="col-check">
+                <input type="checkbox" :checked="selectedIds.includes(u.id)" :disabled="isSelf(u)" :aria-label="`Pilih ${u.name || u.email}`" :title="isSelf(u) ? 'Akun Anda sendiri' : undefined" @change="toggleRow(u)" />
               </td>
-              <td><span class="adm-badge" :class="badgeClass(u)">{{ statusLabel(u.status) }}</span></td>
               <td>
-                <div class="adm-acts">
-                  <button v-if="u.status === 'approved' || !u.status" class="link-btn" :disabled="u.id === auth.user?.id" @click="reject(u)">Nonaktifkan</button>
-                  <button v-else-if="u.status === 'rejected'" class="link-btn" @click="approve(u)">Aktifkan</button>
-                  <button class="link-btn" @click="openEdit(u)">Edit</button>
-                  <button class="link-btn danger" :disabled="u.id === auth.user?.id" @click="removeUser(u)">Hapus</button>
+                <div class="adm-person">
+                  <span class="adm-ava" aria-hidden="true">{{ initials(u) }}</span>
+                  <div><b>{{ u.name }}</b><small>{{ u.email }}</small></div>
                 </div>
+              </td>
+              <td>
+                <span class="usr-role"><component :is="roleMeta(u).icon" :size="14" :stroke-width="1.8" aria-hidden="true" /> {{ roleMeta(u).label }}</span>
+              </td>
+              <td><span class="adm-pill dot" :class="isActive(u) ? 'ok' : 'off'">{{ isActive(u) ? 'Aktif' : 'Nonaktif' }}</span></td>
+              <td class="nw usr-muted">{{ fmtDate(u.created_at) }}</td>
+              <td class="col-act">
+                <button type="button" class="usr-more" aria-haspopup="menu" :aria-expanded="menu?.user.id === u.id" :aria-label="`Menu untuk ${u.name || u.email}`" @click.stop="openMenu(u, $event)">
+                  <Ellipsis :size="16" :stroke-width="2" aria-hidden="true" />
+                </button>
               </td>
             </tr>
           </tbody>
         </table>
-        <p v-else-if="admin.usersLoading" class="adm-help">Memuat...</p>
-        <p v-else class="adm-help">Belum ada pengguna.</p>
+      </div>
+
+      <div v-if="admin.usersLoading && !members.length" class="adm-empty"><p>Memuat…</p></div>
+      <div v-else-if="!members.length" class="adm-empty">
+        <b>Belum ada pengguna</b>
+        <p>Tambahkan pengguna pertama lewat tombol di kanan atas.</p>
+      </div>
+      <div v-else-if="!rows.length" class="adm-empty">
+        <span class="ico"><SearchX :size="18" :stroke-width="1.8" aria-hidden="true" /></span>
+        <b>Tidak ada pengguna</b>
+        <p>Coba ubah kata kunci, peran, atau status.</p>
+        <button type="button" class="adm-btn sm" @click="resetFilters">Reset filter</button>
       </div>
     </div>
 
-    <div v-if="showForm" class="modal-overlay" @click.self="closeForm">
-      <div class="modal">
-        <h3>{{ editingId ? 'Edit Pengguna' : 'Tambah Pengguna' }}</h3>
+    <p v-if="members.length" class="adm-foot">Menampilkan {{ rows.length }} dari {{ members.length }} pengguna</p>
+
+    <!-- Menu baris (fixed supaya tidak terpotong tabel) -->
+    <div v-if="menu" class="usr-menu" role="menu" :style="menu.style" @click.stop>
+      <button type="button" role="menuitem" @click="openEdit(menu.user)"><Pencil :size="14" :stroke-width="1.8" aria-hidden="true" /> Ubah</button>
+      <button type="button" role="menuitem" :disabled="isActive(menu.user) && isSelf(menu.user)" @click="toggleActive(menu.user)">
+        <component :is="isActive(menu.user) ? UserX : UserCheck" :size="14" :stroke-width="1.8" aria-hidden="true" />
+        {{ isActive(menu.user) ? 'Nonaktifkan' : 'Aktifkan' }}
+      </button>
+      <hr />
+      <button type="button" role="menuitem" class="danger" :disabled="isSelf(menu.user)" @click="askDelete([menu.user])"><Trash2 :size="14" :stroke-width="1.8" aria-hidden="true" /> Hapus</button>
+    </div>
+
+    <!-- Dialog tambah / ubah -->
+    <div v-if="showForm" class="dlg-overlay" @click.self="closeForm">
+      <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="usr-form-title">
+        <button type="button" class="dlg-x" aria-label="Tutup" @click="closeForm"><X :size="16" :stroke-width="2" /></button>
+        <h3 id="usr-form-title">{{ editingId ? 'Ubah pengguna' : 'Tambah pengguna' }}</h3>
+        <p class="dlg-sub">{{ editingId ? 'Perbarui data, peran, atau password pengguna.' : 'Akun langsung aktif dan bisa dipakai masuk ke portal.' }}</p>
         <form @submit.prevent="submitForm">
-          <label>Nama</label>
-          <input v-model="form.name" type="text" required />
+          <label for="usr-name">Nama lengkap</label>
+          <input id="usr-name" v-model="form.name" type="text" required autocomplete="off" />
 
-          <label>Email</label>
-          <input v-model="form.email" type="email" required />
+          <label for="usr-email">Email</label>
+          <input id="usr-email" v-model="form.email" type="email" required autocomplete="off" />
 
-          <label>Password {{ editingId ? '(kosongkan jika tidak diubah)' : '' }}</label>
-          <input v-model="form.password" type="password" :required="!editingId" />
+          <label for="usr-pass">{{ editingId ? 'Password baru (opsional)' : 'Password' }}</label>
+          <input id="usr-pass" v-model="form.password" type="password" minlength="8" :required="!editingId" autocomplete="new-password" :placeholder="editingId ? 'Kosongkan jika tidak diubah' : 'Minimal 8 karakter'" />
 
-          <label>Role</label>
-          <select v-model="form.role">
-            <option v-for="r in ROLE_OPTIONS" :key="r" :value="r">{{ r }}</option>
+          <label for="usr-role">Peran</label>
+          <select id="usr-role" v-model="form.role">
+            <option v-for="r in [...ROLES].reverse()" :key="r.value" :value="r.value">{{ r.label }}</option>
           </select>
+          <p class="hint">Admin: semua menu · Editor: kelola dokumen · Viewer: hanya membaca.</p>
 
-          <p v-if="formError" class="error">{{ formError }}</p>
+          <p v-if="formError" class="dlg-err" role="alert">{{ formError }}</p>
 
-          <div class="modal-actions">
-            <button type="button" class="btn-secondary" @click="closeForm">Batal</button>
-            <button type="submit" class="btn-primary" :disabled="saving">
-              {{ saving ? 'Menyimpan...' : 'Simpan' }}
-            </button>
+          <div class="dlg-actions">
+            <button type="button" class="adm-btn" :disabled="saving" @click="closeForm">Batal</button>
+            <button type="submit" class="adm-btn dark" :disabled="saving">{{ saving ? 'Menyimpan…' : editingId ? 'Simpan' : 'Tambah' }}</button>
           </div>
         </form>
       </div>
     </div>
+
+    <ConfirmDialog
+      v-if="deleteTargets.length"
+      :title="deleteTitle"
+      :message="deleteMessage"
+      confirm-label="Hapus"
+      danger
+      @confirm="confirmDelete"
+      @cancel="deleteTargets = []"
+    />
   </div>
 </template>
 
-<style scoped>
-.page-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }
-.page-head h2 { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.03em; margin: 0; }
+<style>
+.usr .usr-error { margin: 0 0 12px; }
+.usr .usr-muted { color: var(--muted); }
+.usr .usr-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
-.btn-primary {
-  background: linear-gradient(90deg, #0284c7, #0ea5e9); color: #fff; border: none; border-radius: var(--radius);
-  box-shadow: var(--btn-glow); font-weight: 700; cursor: pointer; transition: transform 0.15s ease, filter 0.15s ease;
-  padding: 0.6rem 1.15rem; font-size: 0.82rem;
-}
-.btn-primary:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.05); }
-.btn-primary:disabled { opacity: 0.6; cursor: not-allowed; box-shadow: none; }
-.btn-secondary {
-  background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: var(--radius);
-  padding: 0.6rem 1.1rem; font-size: 0.82rem; font-weight: 600; cursor: pointer; color: var(--color-ink);
-  transition: background 0.15s ease, color 0.15s ease;
-}
-.btn-secondary:hover { background: var(--color-accent-soft); color: var(--color-accent); }
-.btn-link { background: none; border: none; color: var(--color-accent); cursor: pointer; font-size: 0.8rem; font-weight: 600; padding: 0; }
-.btn-link:hover:not(:disabled) { text-decoration: underline; }
-.btn-link:disabled { opacity: 0.35; cursor: not-allowed; }
-.btn-link.danger { color: #ef4444; }
+.usr .usr-tabs { display: inline-flex; gap: 2px; padding: 3px; margin-bottom: 14px; border-radius: 10px; background: var(--soft); }
+.usr .usr-tabs button { padding: 5px 12px; border: 0; border-radius: 8px; background: none; color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.usr .usr-tabs button span { margin-left: 3px; font-size: 11px; opacity: .8; }
+.usr .usr-tabs button.on { background: var(--surface); box-shadow: 0 0 0 1px var(--border); color: var(--ink); font-weight: 800; }
 
-.btn-link.danger { margin-left: 0.85rem; }
+.usr .usr-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 38px; margin-bottom: 14px; }
+.usr .usr-bulk { gap: 8px; padding: 4px 8px; border-radius: 10px; background: var(--soft); width: fit-content; max-width: 100%; }
+.usr .usr-bulk b { margin-left: 4px; color: var(--ink); font-size: 13px; }
+.usr .usr-bulk .usr-muted { margin-right: 4px; font-size: 12.5px; }
+.usr .usr-search { position: relative; display: block; flex: 0 1 280px; min-width: 200px; }
+.usr .usr-search svg { position: absolute; top: 50%; left: 11px; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.adm .usr .usr-search input[type='search'] { width: 100%; height: 36px; padding: 0 10px 0 32px; border: 1px solid var(--border); border-radius: 9px; box-sizing: border-box; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; }
+.adm .usr .usr-search input[type='search']:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-soft); }
+.usr .usr-link { display: inline-flex; align-items: center; gap: 4px; padding: 6px 8px; border: 0; border-radius: 8px; background: none; color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.usr .usr-link:hover:not(:disabled) { color: var(--ink); background: var(--soft); }
 
-.table-wrap {
-  background: var(--glass-bg); border: 1px solid var(--glass-border);
-  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-  border-radius: var(--radius-lg); box-shadow: var(--shadow-card); overflow: hidden;
-}
-table { width: 100%; border-collapse: collapse; font-size: 0.87rem; }
-th, td { text-align: left; padding: 0.8rem 1.1rem; border-bottom: 1px solid var(--color-border); }
-th {
-  color: var(--color-ink-soft); font-weight: 700; font-size: 0.7rem; letter-spacing: 0.06em;
-  text-transform: uppercase; background: var(--color-accent-soft);
-}
-tbody tr { transition: background 0.15s ease; }
-tbody tr:hover { background: var(--color-accent-soft); }
-tr:last-child td { border-bottom: none; }
-.actions { white-space: nowrap; }
+.usr .usr-role { display: inline-flex; align-items: center; gap: 7px; color: var(--text); }
+.usr .usr-role svg { color: var(--muted); }
+.usr .usr-more { display: inline-grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; }
+.usr .usr-more:hover, .usr .usr-more[aria-expanded='true'] { background: var(--soft); color: var(--ink); }
 
-.badge {
-  background: var(--color-accent-soft); color: var(--color-accent); border: 1px solid var(--color-accent-border);
-  padding: 0.15rem 0.65rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700;
-}
-
-.badge.st-pending { background: rgba(245, 158, 11, .12); color: #b45309; border-color: rgba(245, 158, 11, .4); }
-.badge.st-rejected { background: rgba(239, 68, 68, .1); color: #dc2626; border-color: rgba(239, 68, 68, .4); }
-.empty { padding: 1.5rem; color: var(--color-ink-soft); font-size: 0.85rem; }
-
-.modal-overlay {
-  position: fixed; inset: 0; background: rgba(2, 6, 23, 0.55);
-  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-  display: flex; align-items: center; justify-content: center; z-index: 100; padding: 1rem;
-}
-.modal {
-  background: var(--color-surface); border: 1px solid var(--glass-border);
-  border-radius: var(--radius-xl); padding: 1.75rem; width: 100%; max-width: 400px;
-  box-shadow: 0 24px 60px -20px rgba(15, 23, 42, 0.45), var(--shadow-a);
-}
-[data-theme='dark'] .modal { border-color: var(--color-accent-border); }
-.modal h3 { margin: 0 0 1.1rem; font-size: 1.05rem; font-weight: 800; letter-spacing: -0.02em; }
-.modal label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--color-ink-soft); margin: 0 0 0.35rem; }
-.modal input, .modal select {
-  width: 100%; padding: 0.6rem 0.8rem; margin-bottom: 0.9rem;
-  border: 1px solid var(--color-border); border-radius: var(--radius);
-  background: var(--input-bg); color: var(--color-ink); font-size: 0.87rem; font-family: inherit;
-}
-.modal-actions { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 0.5rem; }
-
-input:focus, select:focus, textarea:focus {
-  outline: none; border-color: var(--color-accent-border); box-shadow: 0 0 0 3px var(--color-accent-soft);
-}
-
-.error {
-  color: #ef4444; background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.4);
-  border-radius: var(--radius); padding: 0.65rem 0.85rem; font-size: 0.82rem; margin-bottom: 0.9rem;
-}
+.usr-menu { position: fixed; z-index: 60; min-width: 168px; padding: 4px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); box-shadow: var(--shadow-lg); }
+.usr-menu button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 10px; border: 0; border-radius: 7px; background: none; color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 600; text-align: left; cursor: pointer; }
+.usr-menu button:hover:not(:disabled) { background: var(--soft); }
+.usr-menu button:disabled { opacity: .45; cursor: not-allowed; }
+.usr-menu button.danger { color: #d92d20; }
+.usr-menu hr { margin: 4px 0; border: 0; border-top: 1px solid var(--border); }
 </style>
