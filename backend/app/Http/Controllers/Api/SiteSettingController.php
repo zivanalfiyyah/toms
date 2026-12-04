@@ -39,7 +39,9 @@ class SiteSettingController extends Controller
                 'value.*.title' => 'required|string|max:150',
                 'value.*.goal' => 'nullable|string|max:500',
                 'value.*.topics' => 'required|array|max:40',
-                'value.*.topics.*' => 'string|max:200',
+                // Topik berupa { t, to? } (to = tautan halaman, opsional)
+                'value.*.topics.*.t' => 'required|string|max:200',
+                'value.*.topics.*.to' => 'nullable|string|max:300',
             ],
         };
 

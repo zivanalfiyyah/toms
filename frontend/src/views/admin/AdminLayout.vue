@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
-  LayoutDashboard, Users, UserCheck, FolderTree, FileUp, Bell, ChartColumn,
+  LayoutDashboard, Users, UserCheck, FolderTree, FileUp, Megaphone, ChartColumn,
   LayoutTemplate, ScrollText, LifeBuoy, BookOpen, LogOut, Search, ChevronRight,
 } from 'lucide-vue-next'
 import { useAuthStore } from '../../stores/auth'
@@ -37,7 +37,7 @@ const groups = [
   {
     label: 'Portal',
     items: [
-      { to: '/admin/informasi', label: 'Informasi', icon: Bell },
+      { to: '/admin/informasi', label: 'Informasi', icon: Megaphone },
       { to: '/admin/dashboard-kinerja', label: 'Dashboard Kinerja', icon: ChartColumn },
       { to: '/admin/konten', label: 'Konten Portal', icon: LayoutTemplate },
     ],

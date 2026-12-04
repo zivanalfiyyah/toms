@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\HelpTicket;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 
 class HelpTicketController extends Controller
 {
@@ -36,7 +37,7 @@ class HelpTicketController extends Controller
 
         return response()->json([
             'message' => 'Laporan Anda sudah kami terima.',
-            'ticket' => 'TKT-' . str_pad((string) $ticket->id, 5, '0', STR_PAD_LEFT),
+            'ticket' => $ticket->code,
         ], 201);
     }
 
@@ -52,10 +53,45 @@ class HelpTicketController extends Controller
 
     public function update(Request $request, HelpTicket $ticket)
     {
-        $data = $request->validate(['status' => 'required|in:baru,diproses,selesai']);
-        $ticket->update($data);
+        $data = $request->validate([
+            'status' => 'required|in:baru,diproses,selesai',
+            'admin_note' => 'nullable|string|max:2000',
+        ]);
+        if (array_key_exists('admin_note', $data)) {
+            $data['admin_note'] = trim((string) $data['admin_note']) ?: null;
+        }
 
-        return response()->json($ticket);
+        $ticket->fill($data);
+        // Pelapor dikabari lewat email bila ada catatan dan status/catatannya berubah.
+        $notify = $ticket->admin_note && $ticket->isDirty(['status', 'admin_note']);
+        $ticket->save();
+
+        $notified = $notify && $this->notifyReporter($ticket);
+
+        return response()->json([...$ticket->toArray(), 'notified' => $notified]);
+    }
+
+    private function notifyReporter(HelpTicket $ticket): bool
+    {
+        $status = ['baru' => 'Baru', 'diproses' => 'Diproses', 'selesai' => 'Selesai'][$ticket->status] ?? $ticket->status;
+        $e = fn ($v) => e((string) $v);
+        $html = '<p>Halo '.$e($ticket->name).',</p>'
+            .'<p>Laporan <b>'.$e($ticket->code).'</b>'.($ticket->category ? ' ('.$e($ticket->category).')' : '')
+            .' kini berstatus <b>'.$e($status).'</b>.</p>'
+            .'<p><b>Catatan dari tim support:</b><br>'.nl2br($e($ticket->admin_note)).'</p>'
+            .'<p style="color:#667085">Laporan Anda: '.nl2br($e(mb_strimwidth($ticket->message, 0, 500, '…'))).'</p>'
+            .'<p>Salam,<br>Tim Support TOMS</p>';
+
+        try {
+            Mail::html($html, fn ($m) => $m->to($ticket->email, $ticket->name)
+                ->subject('['.$ticket->code.'] Pembaruan laporan bantuan TOMS'));
+
+            return true;
+        } catch (\Throwable $ex) {
+            report($ex);
+
+            return false;
+        }
     }
 
     public function destroy(HelpTicket $ticket)

@@ -92,7 +92,9 @@ Route::middleware('permission:manage-categories')->group(function () {
     // Khusus admin
     Route::middleware('permission:manage-users')->group(function () {
         Route::get('/audit-logs', [AuditLogController::class, 'index']);
+        Route::get('/audit-logs/export', [AuditLogController::class, 'export'])->middleware('throttle:10,1');
         Route::get('/document-versions', [DocumentController::class, 'versions']);
+        Route::get('/document-versions/export', [DocumentController::class, 'exportVersions'])->middleware('throttle:10,1');
         Route::apiResource('users', UserController::class);
         Route::post('/users/{user}/approve', [UserController::class, 'approve']);
         Route::post('/users/{user}/reject', [UserController::class, 'reject']);

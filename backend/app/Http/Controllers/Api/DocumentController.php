@@ -33,15 +33,33 @@ class DocumentController extends Controller
     /** Riwayat versi (khusus admin/editor). */
     public function versions(Request $request)
     {
+        return response()->json($this->versionQuery($request)->paginate(min((int) $request->query('per_page', 20), 100)));
+    }
+
+    /** Ekspor CSV riwayat versi dengan filter yang sama (maks. 10.000 baris). */
+    public function exportVersions(Request $request)
+    {
+        return AuditLogController::csv('versi-dokumen-'.now()->format('Ymd-His').'.csv',
+            ['Waktu', 'Dokumen', 'Jenis', 'Kategori', 'Revisi', 'Status', 'Oleh'],
+            $this->versionQuery($request)->limit(10000)->cursor(),
+            fn (DocumentVersion $v) => [
+                $v->created_at?->timezone(config('portal.timezone', 'Asia/Jakarta'))->format('Y-m-d H:i:s'),
+                $v->title, $v->kind === 'category' ? 'Kategori' : 'Halaman', $v->category_name,
+                $v->revision_label, $v->action === 'created' ? 'Baru' : 'Diperbarui', $v->user_name,
+            ]);
+    }
+
+    private function versionQuery(Request $request)
+    {
         $q = DocumentVersion::query()->orderByDesc('id');
         if ($s = trim((string) $request->query('q'))) {
-            $q->where('title', 'like', "%$s%");
+            $q->where(fn ($w) => $w->where('title', 'like', "%$s%")->orWhere('user_name', 'like', "%$s%"));
         }
         if ($a = $request->query('action')) {
             $q->where('action', $a);
         }
 
-        return response()->json($q->paginate(min((int) $request->query('per_page', 20), 100)));
+        return AuditLogController::dateRange($q, $request);
     }
 
     public function pagePdf(Request $request, Page $page)
