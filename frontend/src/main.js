@@ -15,6 +15,7 @@ import './assets/omnibox.css'
 import './assets/latest-docs.css'
 import './assets/admin-pages.css'
 import './assets/admin-design.css'
+import './assets/transitions.css'
 
 createApp(App).use(createPinia()).use(router).mount('#app')
 

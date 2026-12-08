@@ -1,0 +1,44 @@
+/* ==========================================================================
+   Transisi halaman & tema
+   ========================================================================== */
+
+/* 1. Efek muncul saat web pertama dibuka dan setiap kali pindah halaman.
+      Hanya memakai opacity & transform sementara (tanpa fill-mode),
+      sehingga setelah selesai tidak mengganggu elemen fixed/modal di dalamnya. */
+@keyframes toms-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.page-enter {
+  animation: toms-page-in 0.5s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/* 2. Transisi mode terang/gelap: lingkaran membesar dari pojok kanan atas.
+      Crossfade bawaan dimatikan supaya hanya efek lingkaran yang terlihat. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+}
+
+/* 3. Hormati pengaturan "kurangi gerakan" di sistem pengguna. */
+@media (prefers-reduced-motion: reduce) {
+  .page-enter {
+    animation: none;
+  }
+}

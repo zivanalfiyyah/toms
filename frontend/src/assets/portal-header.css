@@ -13,6 +13,13 @@
 .theme-btn{gap: 7px; padding: 0px 12px; font-size: 12px; font-weight: 700;}
 .mobile-menu{background: 0px 0px; border: 0px; padding: 7px; display: none;}
 @media (width <= 1050px){.nav button{padding: 0px 9px; font-size: 12px;}}
+/* Tablet (761–1050px): menu desktop tetap, tapi dipadatkan agar tombol Login tidak terpotong */
+@media (width > 760px) and (width <= 1050px) {
+  .header .nav { margin-left: 6px; gap: 0; }
+  .header .nav > button, .header .nav-drop > button { padding: 0 9px; font-size: 12.5px; }
+  .header .search-btn .sb-label { display: none; }
+  .header .nav-actions { gap: 6px; }
+}
 @media (width <= 760px){.header{height: 68px;}}
 @media (width <= 760px){.nav{background: var(--surface); border-bottom: 1px solid var(--border); height: auto; box-shadow: var(--shadow); padding: 10px 14px 18px; display: none; position: absolute; top: 68px; left: 0px; right: 0px;}}
 @media (width <= 760px){.nav.open{flex-direction: column; align-items: stretch; display: flex;}}
@@ -125,7 +132,7 @@ html:not(.is-scrolled) body:has(.page-hero) .header .logo-img { filter: brightne
 .profile i { text-align: left; flex-direction: column; font-style: normal; display: flex; }
 .profile small { color: var(--muted); margin-top: 2px; font-size: 9px; }
 @media (width <= 1050px){.theme-btn span, .profile i { display: none; }}
-@media (width <= 760px){.profile, .icon-btn { display: none; }}
+@media (width <= 760px){.icon-btn { display: none; }}
 .profile > span { border-radius: 50%; background: var(--navy); color: var(--gold-2); }
 [data-theme="dark"] .profile > span { background: var(--gold); color: rgb(4, 18, 46); }
 .user-menu { position: relative; }
@@ -147,6 +154,8 @@ html:not(.is-scrolled) body:has(.hero) .header .profile > span, html:not(.is-scr
 .header .profile b { font-size: 14px; }
 .header .m-only { display: none; }
 @media (width <= 760px){ .header .nav .m-only { display: flex; } .header .nav .m-only.danger { color: rgb(192, 57, 43); } }
+/* HP: header menampilkan tombol tema (ikon), avatar profil, dan hamburger */
+@media (width <= 760px){ .header .theme-btn { width: 38px; padding: 0; justify-content: center; } .header .theme-btn .ic { display: grid; place-items: center; } .header .profile .pf-name { display: none; } }
 
 /* ===== Navbar melayang (pill) sesuai desain =====
    Animasi menu tetap seperti semula: garis emas di bawah item (scaleX) saat hover/aktif, caret berputar,

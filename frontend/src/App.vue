@@ -107,7 +107,7 @@ function onGlobalKeydown(e) {
   <div v-else class="app-shell">
     <AppHeader @open-search="searchOpen = true" />
     <div class="app-body">
-      <main class="app-main" :class="{ 'no-sidebar': true, 'is-wide': isWide }">
+      <main :key="route.path" class="app-main page-enter" :class="{ 'no-sidebar': true, 'is-wide': isWide }">
         <router-view />
       </main>
     </div>

@@ -177,4 +177,10 @@ function reload() { toc.load(docsStore.categories, { force: true }) }
 .dz .tc-ic { flex: none; margin-top: 2px; color: var(--muted); }
 .dz .tc-ic.gold { color: var(--gold-ink); }
 @media (width <= 900px) { .dz .tc { grid-template-columns: 1fr; } .dz .tc-index { display: none; } .dz .tc-bar { flex-wrap: wrap; border-radius: 20px; } .dz .tc-list { grid-template-columns: 1fr; } }
+@media (width <= 760px) {
+  .dz .tc-bar { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px 14px; border-radius: 16px; }
+  .dz .tc-filter { flex: none; width: 100%; }
+  .dz .tc-count { text-align: left; }
+  .dz .tc-all { width: 100%; }
+}
 </style>

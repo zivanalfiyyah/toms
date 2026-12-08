@@ -139,18 +139,42 @@ watch(
 
 .tiptap-content :deep(table) {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   margin: 1.5rem 0;
   background-color: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+/* HP: tabel lebar digeser ke samping di dalam kotak-nya sendiri */
+@media (max-width: 760px) {
+  .tiptap-content :deep(table) {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+  }
+  .tiptap-content :deep(th),
+  .tiptap-content :deep(td) {
+    min-width: 130px;
+  }
 }
 
 .tiptap-content :deep(th),
 .tiptap-content :deep(td) {
-  border: 1px solid var(--color-border);
-  padding: 10px 14px; 
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  padding: 16px 18px;
+  font-size: 15px;
   text-align: left;
-  vertical-align: top;
+  vertical-align: middle;
   color: var(--color-ink);
+}
+
+.tiptap-content :deep(tr:last-child > *) {
+  border-bottom: 0;
 }
 
 .tiptap-content :deep(th) {
