@@ -1,5 +1,8 @@
 <script setup>
 import { computed, onMounted, watch, ref } from 'vue'
+import DocHead from '../components/DocHead.vue'
+import DocAsk from '../components/DocAsk.vue'
+import DocFoot from '../components/DocFoot.vue'
 import { useDocsStore } from '../stores/docs'
 import DocsShell from '../components/DocsShell.vue'
 import { useRouter } from 'vue-router'
@@ -58,6 +61,19 @@ const contentEl = ref(null)
 const basePath = computed(() => `/docs/${props.category}/${props.slugs.join('/')}`)
 
 const docData = computed(() => docsStore.currentPage)
+// Eyebrow = judul induk halaman ini (atau nama bab bila halaman tingkat pertama).
+const parentTitle = computed(() => {
+  const cat = docsStore.categoryBySlug(props.category)
+  let list = cat?.pages || []
+  let title = cat?.name || 'DOKUMENTASI'
+  for (const sl of props.slugs.slice(0, -1)) {
+    const n = list.find((p) => p.slug === sl)
+    if (!n) break
+    title = n.title
+    list = n.children || []
+  }
+  return title
+})
 
 function load() {
   // NOTE: this replaces the old fetchPage(category, page, child) call.
@@ -106,28 +122,7 @@ function extractText(node) {
           <div v-if="docsStore.error" class="fetch-error">{{ docsStore.error }}</div>
           <p v-else-if="docsStore.loading" class="state">Memuat...</p>
           <template v-else-if="docData">
-            <div class="breadcrumb">
-              <button type="button" @click="router.push('/')">Beranda</button>
-              <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg><button type="button" @click="router.push('/daftar-isi')">Dokumentasi</button></span>
-              <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg><button type="button" @click="router.push(`/docs/${category}`)">{{ catName }}</button></span>
-              <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg><b>{{ docData.title }}</b></span>
-            </div>
-
-            <div class="docs-title-row">
-              <div>
-                <h1>{{ docData.title }}</h1>
-                <p class="docs-meta">{{ catName }} • {{ docData.children?.length ? `${docData.children.length} sub-bab` : 'Halaman akhir' }}<template v-if="docData.revision"> • <span class="docs-rev">{{ docData.revision_label }}</span> • Diperbarui {{ fmtDate(docData.updated_at) }}</template></p>
-                <p v-if="dl.msg" class="docs-dl-err" role="alert">{{ dl.msg }}</p>
-              </div>
-              <div class="docs-actions">
-                <button type="button" class="docs-copy docs-like" :class="{ on: liked }" :disabled="liking" @click="toggleLike">
-                  <svg width="15" height="15" viewBox="0 0 24 24" :fill="liked ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-4.4-9.3-9A5.2 5.2 0 0 1 12 6.6 5.2 5.2 0 0 1 21.3 12C19 16.6 12 21 12 21z"></path></svg>{{ liked ? 'Disukai' : 'Suka' }}<b class="docs-count">{{ likeCount }}</b>
-                </button>
-                <button type="button" class="docs-copy docs-dl" :disabled="dl.busy" @click="doDownload">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"></path></svg>{{ dl.busy ? 'Menyiapkan…' : 'Unduh PDF' }}
-                </button>
-              </div>
-            </div>
+            <DocHead :title="docData.title" :eyebrow="parentTitle.toUpperCase()" :revision="docData.revision ? docData.revision_label : ''" :updated="fmtDate(docData.updated_at)" :liked="liked" :like-count="likeCount" :liking="liking" :dl-busy="dl.busy" :dl-msg="dl.msg" @like="toggleLike" @download="doDownload" />
 
             <TiptapRenderer v-if="docData.content_html" :content="docData.content_html" @headings="pageHeadings = $event" />
 
@@ -143,14 +138,9 @@ function extractText(node) {
               </ul>
             </template>
 
-            <div class="pager">
-              <button v-if="prevPage" type="button" @click="goPage(prevPage)">
-                <small>← Sebelumnya</small><b>{{ prevPage.title }}</b><span>{{ prevPage.categoryName || catName }}</span>
-              </button>
-              <button v-if="nextPage" type="button" class="next" @click="goPage(nextPage)">
-                <small>Berikutnya →</small><b>{{ nextPage.title }}</b><span>{{ nextPage.categoryName || catName }}</span>
-              </button>
-            </div>
+            <DocFoot :revision="docData.revision ? docData.revision_label : ''" :prev="prevPage" :next="nextPage" @prev="goPage(prevPage)" @next="goPage(nextPage)" />
+
+            <DocAsk :title="docData.title" />
           </template>
           <p v-else class="state">Halaman tidak ditemukan.</p>
         </div>

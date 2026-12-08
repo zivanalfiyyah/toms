@@ -56,3 +56,40 @@
 .lp-ok { border: 0; background: var(--gold); color: #04122e; }
 .lp-cancel { border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
 .dz .idx-more h3 { font-size: 20px; }
+
+/* ===== Kotak pencarian cepat & saran hero sesuai desain ===== */
+.ob-pop { top: 84px; width: min(480px, calc(100vw - 24px)); border-radius: 18px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 24px 60px rgba(4, 18, 46, 0.28); }
+.ob-pop .ob-input { min-height: 52px; padding: 2px 16px; border-bottom: 1px solid var(--gold); }
+.ob-pop .ob-input input { font-size: 14px; padding: 12px 0; }
+.ob-x { flex: none; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: var(--soft); color: var(--muted); font-size: 15px; line-height: 1; cursor: pointer; }
+.ob-x:hover { color: var(--ink); }
+.ob-results .ob-list { border-top: 0; padding: 2px 8px 8px; }
+.ob-label { margin: 0; padding: 12px 10px 6px; list-style: none; color: var(--muted); font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.ob-sec { padding-bottom: 4px; }
+.ob-sec .ob-label { padding: 12px 16px 8px; }
+.ob-chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 4px; }
+.ob-chips button { padding: 6px 12px; border: 0; border-radius: 999px; background: var(--soft); color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+.ob-chips button:hover { background: var(--gold-soft); }
+.ob-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 0 16px 14px; }
+.ob-cards button { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; text-align: left; cursor: pointer; transition: border-color 0.2s, transform 0.2s; }
+.ob-cards button:hover { border-color: var(--gold); transform: translateY(-1px); }
+.ob-card-ico { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--soft); color: var(--ink); }
+.ob-hints { display: flex; gap: 14px; flex: none; padding: 10px 16px; border-top: 1px solid var(--border); color: var(--muted); font-size: 11.5px; }
+.ob-hints kbd { margin-right: 4px; padding: 1px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--soft); font: inherit; font-size: 10.5px; }
+.ob-results .ob-row { padding: 8px 10px; border-radius: 10px; font-size: 13.5px; }
+.ob-results .ob-row.active { background: var(--gold-soft); }
+.ob-ico.gold { color: var(--gold-ink); }
+.ob-doc { flex: 1 1 0%; min-width: 0; display: grid; gap: 1px; }
+.ob-doc small { overflow: hidden; color: var(--muted); font-size: 11.5px; text-overflow: ellipsis; white-space: nowrap; }
+.ob-text mark { padding: 0 1px; border-radius: 3px; background: rgba(226, 184, 102, 0.55); color: inherit; }
+.ob-go { flex: none; color: var(--muted); opacity: 0; transition: opacity 0.15s; }
+.ob-row.active .ob-go { opacity: 1; }
+.ob-none { display: grid; justify-items: center; gap: 4px; padding: 28px 20px 22px; text-align: center; }
+.ob-none-ico { display: grid; place-items: center; width: 38px; height: 38px; margin-bottom: 8px; border-radius: 12px; background: var(--soft); color: var(--muted); }
+.ob-none b { color: var(--ink); font-size: 13.5px; }
+.ob-none p { margin: 0; color: var(--muted); font-size: 12.5px; }
+.ob-none p button { padding: 0; border: 0; background: none; color: var(--gold-ink); font: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; }
+.hs-panel { border: 1px solid var(--border); border-radius: 16px; background: var(--surface); box-shadow: 0 24px 60px rgba(2, 10, 28, 0.35); color: var(--text); }
+.hs-panel .ob-list { padding: 2px 8px 8px; }
+.hs-panel .ob-label { padding-top: 12px; }
+@media (width <= 480px) { .ob-cards { grid-template-columns: minmax(0, 1fr); } .ob-cards button { flex-direction: row; align-items: center; gap: 12px; } }

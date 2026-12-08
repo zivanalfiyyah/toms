@@ -9,6 +9,7 @@ import api from '../api'
 import HeroSearch from '../components/HeroSearch.vue'
 import LatestDocs from '../components/LatestDocs.vue'
 import { useAuthStore } from '../stores/auth'
+import { BookOpen, ListChecks, ClipboardCheck, ChartColumn, FileText, Search } from 'lucide-vue-next'
 
 const auth = useAuthStore()
 const portal = usePortalStore()
@@ -55,11 +56,37 @@ onMounted(() => {
 })
 
 const stats = computed(() => [
-  [pub.value?.categories_count ?? cats.value.length, 'Bab dokumentasi'],
-  [pub.value?.topics_count ?? docsStore.flatPages.length, 'Topik terdata'],
-  [annexPages.value.length, 'SOP & formulir lampiran'],
-  [kpiAreas.length, 'Area dashboard'],
+  [pub.value?.categories_count ?? cats.value.length, 'Bab dokumentasi', BookOpen],
+  [pub.value?.topics_count ?? docsStore.flatPages.length, 'Topik terdata', ListChecks],
+  [annexPages.value.length, 'SOP & formulir lampiran', ClipboardCheck],
+  [kpiAreas.length, 'Area dashboard', ChartColumn],
 ])
+
+// Topik Dokumentasi: daftar bab di kiri, isi bab terpilih di panel kanan.
+const activeBab = computed(() => babTopics.value[openIdx.value] || babTopics.value[0] || null)
+const activeIdx = computed(() => (babTopics.value[openIdx.value] ? openIdx.value : 0))
+
+// Lampiran: dikelompokkan dari judul halaman (SOP / Formulir / Draft & kebijakan / Lainnya).
+const kindOf = (title = '') => {
+  if (/^\s*sop\b/i.test(title)) return 'SOP'
+  if (/form|checklist|template|lembar|daftar periksa/i.test(title)) return 'Formulir'
+  if (/draft|kebijakan|policy/i.test(title)) return 'Draft & kebijakan'
+  return 'Lainnya'
+}
+const annexKinds = computed(() => {
+  const c = {}
+  for (const p of annexPages.value) { const k = kindOf(p.title); c[k] = (c[k] || 0) + 1 }
+  return ['SOP', 'Formulir', 'Draft & kebijakan', 'Lainnya'].filter((k) => c[k]).map((k) => [k, c[k]])
+})
+const annexFilter = ref('')
+const annexQuery = ref('')
+const annexAll = ref(false)
+const ANNEX_PREVIEW = 9
+const annexShown = computed(() => {
+  const q = annexQuery.value.trim().toLowerCase()
+  return annexPages.value.filter((p) => (!annexFilter.value || kindOf(p.title) === annexFilter.value) && (!q || (p.title || '').toLowerCase().includes(q)))
+})
+const annexVisible = computed(() => (annexAll.value ? annexShown.value : annexShown.value.slice(0, ANNEX_PREVIEW)))
 </script>
 
 <template>
@@ -76,51 +103,63 @@ const stats = computed(() => [
           </div>
           <div class="hero-links"><span>Pencarian populer:</span><button v-for="t in popularTerms" :key="t" @click="goPopular(t)">{{ t }}</button></div>
         </div>
-        <div class="hero-status"><span>STATUS OPERASIONAL</span><div><b>98.7%</b><p>Ketepatan jadwal<br><strong>Hari ini</strong></p></div><hr><small><i></i> Data contoh, belum terhubung</small></div>
       </div>
     </section>
 
     <section class="stats-strip">
       <div class="shell">
-        <div v-for="(s, i) in stats" :key="s[1]"><span>0{{ i + 1 }}</span><b>{{ s[0] }}</b><p>{{ s[1] }}</p></div>
+        <div v-for="s in stats" :key="s[1]"><span><component :is="s[2]" :size="18" :stroke-width="1.8" aria-hidden="true" /></span><b>{{ s[0] }}</b><p>{{ s[1] }}</p></div>
       </div>
     </section>
 
     <section class="section shell">
-      <div class="section-head"><div><h2>Topik Dokumentasi</h2><p>Pilih bab yang ingin kamu pelajari. Setiap bab berisi panduan lengkap.</p></div><button class="text-btn" @click="go('/daftar-isi')">Lihat Semua Bab <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M14 7l5 5-5 5"></path></svg></button></div>
-      <div class="bab-acc">
-        <div v-for="(bab, i) in babTopics" :key="bab.title" class="bab-acc-item" :class="{ open: openIdx === i }">
-          <button class="bab-acc-head" :id="`bab-h-${i}`" :aria-expanded="openIdx === i" :aria-controls="`bab-p-${i}`" @click="openIdx = openIdx === i ? -1 : i"><span class="bab-acc-no">{{ String(i + 1).padStart(2, '0') }}</span><span class="bab-acc-title">{{ bab.title }}</span><span class="bab-acc-act"><span class="bab-acc-lbl">{{ openIdx === i ? 'Tutup' : 'Lihat Detail' }}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M14 7l5 5-5 5"></path></svg></span></button>
-          <div class="bab-acc-panel" :id="`bab-p-${i}`" role="region" :aria-labelledby="`bab-h-${i}`"><div class="bab-acc-inner"><div class="bab-acc-card">
-            <p class="bab-acc-goal"><strong>Tujuan: </strong>{{ bab.goal }}</p>
-            <ul><li v-for="(t, k) in bab.topics" :key="k"><router-link v-if="topicTo(t)" :to="topicTo(t)">{{ topicText(t) }}</router-link><template v-else>{{ topicText(t) }}</template></li></ul>
-            <small>{{ bab.topics.length }} topik dalam bab ini</small>
-          </div></div></div>
-        </div>
+      <div class="section-head"><div><h2>Topik Dokumentasi</h2><p>Pilih bab untuk melihat tujuan dan topik di dalamnya.</p></div><button class="text-btn" @click="go('/daftar-isi')">Lihat semua bab <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M14 7l5 5-5 5"></path></svg></button></div>
+      <div v-if="activeBab" class="bab-split">
+        <ul class="bab-list" role="tablist" aria-label="Bab dokumentasi">
+          <li v-for="(bab, i) in babTopics" :key="bab.title">
+            <button type="button" role="tab" :id="`bab-t-${i}`" :aria-selected="activeIdx === i" aria-controls="bab-panel" :class="{ on: activeIdx === i }" @click="openIdx = i"><i>{{ String(i + 1).padStart(2, '0') }}</i><span>{{ bab.title }}</span><em>{{ bab.topics.length }}</em></button>
+          </li>
+        </ul>
+        <article id="bab-panel" class="bab-panel" role="tabpanel" :aria-labelledby="`bab-t-${activeIdx}`">
+          <small>Bab {{ String(activeIdx + 1).padStart(2, '0') }} · {{ activeBab.topics.length }} topik</small>
+          <h3>{{ activeBab.title }}</h3>
+          <p v-if="activeBab.goal">{{ activeBab.goal }}</p>
+          <ul>
+            <li v-for="(t, k) in activeBab.topics" :key="k"><router-link v-if="topicTo(t)" :to="topicTo(t)">{{ topicText(t) }} <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M14 7l5 5-5 5"></path></svg></router-link><span v-else>{{ topicText(t) }}</span></li>
+          </ul>
+        </article>
       </div>
     </section>
 
     <section v-if="auth.isLoggedIn" class="section shell latest-docs">
-      <div class="section-head"><div><span class="eyebrow">AUDIT DOKUMEN</span><h2>Dokumen Terbaru</h2><p>Kategori dan halaman yang baru ditambahkan atau diperbarui, lengkap dengan nomor revisi.</p></div><button class="text-btn" @click="go('/dokumen-terbaru')">Lihat Semua <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M14 7l5 5-5 5"></path></svg></button></div>
-      <LatestDocs :limit="6" />
+      <div class="section-head"><div><h2>Dokumen Diperbarui</h2><p>Naskah TOMS yang terakhir diperbarui, lengkap dengan nomor revisinya.</p></div><button class="text-btn" @click="go('/daftar-isi')">Lihat di Daftar Isi <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M14 7l5 5-5 5"></path></svg></button></div>
+      <LatestDocs :limit="6" compact />
     </section>
 
     <section v-if="annexCat" class="section latest-section">
-      <div class="shell"><div class="annex">
-        <div class="annex-side"><span class="eyebrow">LAMPIRAN</span><h2>{{ annexCat.name }}</h2><p>{{ annexCat.description || 'Dokumen pendukung operasional.' }}</p><div class="annex-count"><b>{{ annexPages.length }}</b><span>dokumen</span></div><button class="annex-link" @click="go(`/docs/${annexCat.slug}`)">Lihat semua lampiran<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M14 7l5 5-5 5"></path></svg></button></div>
-        <ol class="annex-list">
-          <li v-for="(p, i) in annexPages.slice(0, 7)" :key="p.id"><button class="annex-row" @click="go(`/docs/${annexCat.slug}/${p.slug}`)"><i>{{ String(i + 1).padStart(2, '0') }}</i><span>{{ p.title }}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M14 7l5 5-5 5"></path></svg></button></li>
-          <li v-if="annexPages.length > 7"><button class="annex-row more" @click="go(`/docs/${annexCat.slug}`)"><i>+</i><span>{{ annexPages.length - 7 }} dokumen lainnya</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M14 7l5 5-5 5"></path></svg></button></li>
-        </ol>
-      </div></div>
+      <div class="shell annex2">
+        <div class="section-head"><div><h2>Lampiran</h2><p>{{ annexPages.length }} dokumen pendukung: SOP, formulir, serta draft dan kebijakan.</p></div><button class="text-btn" @click="go(annexTo)">Lihat di Daftar Isi <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M14 7l5 5-5 5"></path></svg></button></div>
+        <div class="annex2-bar">
+          <div class="annex2-chips" role="group" aria-label="Jenis lampiran">
+            <button type="button" :class="{ on: !annexFilter }" :aria-pressed="!annexFilter" @click="annexFilter = ''">Semua <span>{{ annexPages.length }}</span></button>
+            <button v-for="k in annexKinds" :key="k[0]" type="button" :class="{ on: annexFilter === k[0] }" :aria-pressed="annexFilter === k[0]" @click="annexFilter = k[0]">{{ k[0] }} <span>{{ k[1] }}</span></button>
+          </div>
+          <label class="annex2-search"><Search :size="14" aria-hidden="true" /><input v-model="annexQuery" type="search" placeholder="Cari lampiran…" aria-label="Cari lampiran" /></label>
+        </div>
+        <ul v-if="annexVisible.length" class="annex2-grid">
+          <li v-for="p in annexVisible" :key="p.id"><button type="button" @click="go(`/docs/${annexCat.slug}/${p.slug}`)"><span class="annex2-ico"><FileText :size="16" :stroke-width="1.8" aria-hidden="true" /></span><span class="annex2-txt"><b>{{ p.title }}</b><small>{{ kindOf(p.title) }}</small></span></button></li>
+        </ul>
+        <p v-else class="annex2-empty">Tidak ada lampiran yang cocok.</p>
+        <div v-if="annexShown.length > ANNEX_PREVIEW" class="annex2-more"><button type="button" @click="annexAll = !annexAll">{{ annexAll ? 'Tampilkan lebih sedikit' : `Tampilkan semua ${annexShown.length} lampiran` }}</button></div>
+      </div>
     </section>
 
     <section class="section shell quick-layout">
       <div>
         <div class="section-head"><div><span class="eyebrow">AKSES LANGSUNG</span><h2>Akses Cepat</h2><p>Jalur singkat menuju layanan yang paling sering digunakan.</p></div></div>
-        <div class="quick-grid"><button @click="go('/daftar-isi')"><span class="cat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l4 4v16H6z"></path><path d="M14 2v5h5M9 12h6M9 16h6"></path></svg></span><span><b>Daftar Isi</b><small>Telusuri seluruh bab</small></span></button><button @click="go('/dashboard')"><span class="cat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10m6 10V4m6 16v-7m5 7H2"></path></svg></span><span><b>Dashboard Kinerja</b><small>Pantau KPI &amp; SLA</small></span></button><button @click="go(annexTo)"><span class="cat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l1 3h3v16H5V6h3z"></path><path d="m8 13 2 2 5-5M9 3v3h6V3"></path></svg></span><span><b>SOP Lampiran</b><small>Formulir &amp; checklist</small></span></button><button @click="go('/informasi')"><span class="cat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span><span><b>Informasi</b><small>Pengumuman &amp; revisi</small></span></button><button @click="go('/faq')"><span class="cat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.7 9a2.5 2.5 0 1 1 3.8 2.1c-1 .6-1.5 1.1-1.5 2.4M12 17h.01"></path></svg></span><span><b>Pusat Bantuan</b><small>Temukan jawaban cepat</small></span></button><button @click="go('/bantuan')"><span class="cat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z"></path><path d="M12 9v5m0 3h.01"></path></svg></span><span><b>Laporkan Kendala</b><small>Hubungi tim dukungan</small></span></button></div>
+        <div class="quick-grid"><button @click="go('/daftar-isi')"><span class="cat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l4 4v16H6z"></path><path d="M14 2v5h5M9 12h6M9 16h6"></path></svg></span><span><b>Daftar Isi</b><small>Telusuri seluruh bab</small></span></button><button @click="go('/dashboard')"><span class="cat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10m6 10V4m6 16v-7m5 7H2"></path></svg></span><span><b>Dashboard Kinerja</b><small>Pantau KPI &amp; SLA</small></span></button><button @click="go(annexTo)"><span class="cat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l1 3h3v16H5V6h3z"></path><path d="m8 13 2 2 5-5M9 3v3h6V3"></path></svg></span><span><b>SOP &amp; Formulir</b><small>Lampiran pendukung</small></span></button><button @click="go('/informasi')"><span class="cat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span><span><b>Informasi</b><small>Pengumuman &amp; revisi</small></span></button><button @click="go('/faq')"><span class="cat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.7 9a2.5 2.5 0 1 1 3.8 2.1c-1 .6-1.5 1.1-1.5 2.4M12 17h.01"></path></svg></span><span><b>FAQ</b><small>Jawaban pertanyaan umum</small></span></button><button @click="go('/bantuan')"><span class="cat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z"></path><path d="M12 9v5m0 3h.01"></path></svg></span><span><b>Laporan Kendala</b><small>Hubungi tim dukungan</small></span></button></div>
       </div>
-      <aside class="notice-card"><span class="eyebrow light">PENGUMUMAN UTAMA</span><h3>Safety Campaign<br>“Zero Preventable Accident”</h3><p>Perkuat budaya keselamatan melalui inspeksi harian, defensive driving, dan pelaporan proaktif.</p><button @click="go('/informasi')">Baca pengumuman <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M14 7l5 5-5 5"></path></svg></button><div class="road-lines"></div></aside>
+      <aside class="notice-card"><span class="notice-pill">Pengumuman utama</span><h3>Safety Campaign: Zero Preventable Accident</h3><p>Perkuat budaya keselamatan melalui inspeksi harian, defensive driving, dan pelaporan proaktif.</p><button class="notice-btn" @click="go('/informasi')">Baca di Informasi <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M14 7l5 5-5 5"></path></svg></button><div class="road-lines"></div></aside>
     </section>
   </div>
 </template>

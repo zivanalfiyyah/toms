@@ -1,6 +1,6 @@
 <template>
   <aside v-if="props.headings.length" class="docs-toc" aria-label="Pada halaman ini">
-    <p class="docs-toc-title">Pada halaman ini</p>
+    <p class="docs-toc-title">Di halaman ini</p>
     <ul class="toc-tree" ref="tocTreeEl">
       <li v-for="h in props.headings" :key="h.id">
         <a :href="`#${h.id}`" :title="h.text" class="dt-link" :class="{ active: activeId === h.id }" @click="scrollToHeading(h.id, $event)">{{ h.text }}</a>
@@ -16,6 +16,7 @@
         </ul>
       </li>
     </ul>
+    <button type="button" class="dt-top" @click="toTop">↑ Kembali ke atas</button>
   </aside>
 </template>
 
@@ -37,6 +38,10 @@ import { flattenHeadingIds } from '../utils/headings'
 const props = defineProps({ headings: { type: Array, default: () => [] } })
 
 const activeId = ref(null)
+function toTop() {
+  document.querySelector('.docs-body')?.scrollTo({ top: 0, behavior: 'smooth' })
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
 const tocTreeEl = ref(null)
 let ticking = false
 

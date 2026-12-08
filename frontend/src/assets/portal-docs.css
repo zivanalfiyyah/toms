@@ -135,3 +135,101 @@
 .dz .docs-actions{ flex-wrap: wrap; }
 .dz .cat-bar{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 18px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
 .dz .cat-bar .docs-meta{ margin: 0; }
+
+/* ===== Halaman baca sesuai desain: sidebar bernomor, aksi terpadu, rel "Di halaman ini", bar Tanya TOMS ===== */
+.dz .docs-side { padding: 8px; border-radius: 20px; }
+.dz .ds-cat { gap: 12px; padding: 9px 12px; border-radius: 12px; color: var(--ink); font-size: 13.5px; font-weight: 600; }
+.dz .ds-cat .ds-no { flex: none; width: 20px; color: var(--muted); font-size: 11.5px; font-style: normal; font-weight: 700; }
+.dz .ds-cat .ds-name { flex: 1; min-width: 0; line-height: 1.35; }
+.dz .ds-cat .ds-chev { flex: none; color: var(--muted); transition: transform .2s; }
+.dz .ds-cat .ds-chev.open { transform: rotate(90deg); }
+.dz .ds-cat.active { background: var(--gold-soft); border-color: transparent; font-weight: 800; }
+.dz .ds-cat.active .ds-no { color: var(--gold-ink); }
+.dz .docs-main { position: relative; }
+.dz .dp-eyebrow { display: block; margin-bottom: 8px; color: var(--gold-ink); font-size: 12px; font-weight: 800; letter-spacing: .1em; }
+.dz .docs-title-row { position: relative; border-bottom: 1px solid var(--border); }
+.dz .docs-title-row::after { content: ""; position: absolute; left: 0; bottom: -1px; width: 56px; height: 2px; background: var(--gold); }
+.dz .dp-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.dz .dp-badges span { padding: 5px 12px; border-radius: 999px; background: var(--soft); color: var(--muted); font-size: 12.5px; font-weight: 700; }
+.dz .dp-badges .docs-rev { background: var(--soft); color: var(--muted); font-size: 12.5px; padding: 5px 12px; }
+.dz .dp-split { position: relative; display: inline-flex; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.dz .dp-split > button { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border: 0; background: none; color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.dz .dp-split .dp-main { border-radius: 12px 0 0 12px; }
+.dz .dp-split .dp-caret { padding: 9px 10px; border-left: 1px solid var(--border); border-radius: 0 12px 12px 0; }
+.dz .dp-split > button:hover { background: var(--soft); }
+.dz .dp-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: 280px; padding: 8px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); box-shadow: 0 18px 44px rgba(4, 18, 46, .18); }
+.dz .dp-menu button { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 10px 12px; border: 0; border-radius: 10px; background: none; color: var(--muted); font: inherit; text-align: left; cursor: pointer; }
+.dz .dp-menu button:hover { background: var(--soft); }
+.dz .dp-menu button span { display: grid; gap: 1px; }
+.dz .dp-menu b { color: var(--ink); font-size: 13.5px; }
+.dz .dp-menu small { font-size: 12px; }
+.dz .docs-toc { padding: 18px 16px; border: 0; background: none; box-shadow: none; }
+.dz .docs-toc-title { border: 0; padding: 0; color: var(--muted); font-size: 12px; letter-spacing: .1em; }
+.dz .docs-toc .toc-tree { border-left: 1px solid var(--border); }
+.dz .dt-link { margin-left: -1px; padding: 6px 14px; border-radius: 0; border-left: 2px solid transparent; }
+.dz .dt-link.active { border-left-color: var(--gold); background: none; color: var(--ink); font-weight: 800; }
+.dz .dt-top { display: block; width: 100%; margin-top: 18px; padding: 14px 0 0; border: 0; border-top: 1px solid var(--border); background: none; color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; text-align: left; cursor: pointer; }
+.dz .dt-top:hover { color: var(--ink); }
+.dz .dp-ask { position: sticky; bottom: 16px; z-index: 5; display: flex; align-items: center; gap: 12px; margin-top: 28px; padding: 8px 8px 8px 10px; border: 1.5px solid var(--gold); border-radius: 999px; background: linear-gradient(180deg, var(--surface), var(--gold-soft)); box-shadow: 0 14px 34px rgba(200, 152, 64, .25); }
+.dz .dp-ask-ic { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--gold-soft); color: var(--gold-ink); }
+.dz .dp-ask input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 15px; outline: 0; }
+.dz .dp-ask button { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--soft); color: var(--ink); cursor: pointer; }
+.dz .dp-ask button:hover { background: var(--gold); }
+@media print { .dz .dp-ask, .dz .dp-split { display: none !important; } }
+.dz .docs-title-row > div:first-child { flex: 1 1 200px; }
+.dz .docs-title-row .docs-actions { flex-wrap: nowrap; align-items: center; }
+
+/* Isi dokumen: judul dengan garis emas pendek di atasnya (sesuai desain), bukan huruf kapital + garis bawah */
+.dz .docs-body .tiptap-content h1, .dz .docs-body .tiptap-content h2 { position: relative; margin: 1.6rem 0 14px; padding: 18px 0 0; border: 0; color: var(--ink); font-size: 28px; font-weight: 800; letter-spacing: -.02em; text-transform: none; }
+.dz .docs-body .tiptap-content h1::before, .dz .docs-body .tiptap-content h2::before { content: ""; position: absolute; left: 0; top: 0; width: 28px; height: 3px; border-radius: 2px; background: var(--gold); }
+.dz .docs-body .tiptap-content h3 { color: var(--ink); text-transform: none; }
+.dz .docs-body .tiptap-content ul li::marker { color: var(--gold); }
+.dz .docs-body .tiptap-content p, .dz .docs-body .tiptap-content li { font-size: 15.5px; }
+.dz .docs-body .tiptap-content { margin-top: 8px; }
+
+/* ===== Penyempurnaan halaman baca: tampilan polos putih seperti desain ===== */
+.dz:has(.docs-shell) { background: var(--surface); }
+.dz .docs-shell { gap: 0; align-items: start; }
+.dz .docs-side { background: none; border: 0; border-right: 1px solid var(--border); border-radius: 0; box-shadow: none; padding: 8px 14px 24px 0; margin-right: 32px; }
+.dz .docs-main { background: none; border: 0; box-shadow: none; border-radius: 0; padding: 8px 0 52px; margin-right: 32px; }
+.dz .docs-main.plain { padding: 0; }
+.dz .ds-cat.active:not(.here) { background: none; border-color: transparent; font-weight: 800; }
+.dz .ds-cat.active:not(.here) .ds-chev { color: var(--ink); }
+.dz .ds-pages { margin: 4px 0 10px 8px; padding-left: 0; border-left: 0; }
+.dz .ds-children { margin-left: 12px; padding-left: 4px; border-left: 1px solid var(--border); }
+.dz .ds-item.has-kids > .ds-row .ds-link { color: var(--ink); font-weight: 700; }
+.dz .ds-link { font-size: 13.5px; line-height: 1.4; }
+.dz .ds-link.active { border-radius: 10px; }
+.dz .dp-eyebrow { font-size: 12.5px; line-height: 1.5; }
+.dz .docs-title-row { align-items: flex-start; margin-bottom: 20px; padding-bottom: 26px; }
+.dz .docs-title-row h1 { font-size: clamp(30px, 3.6vw, 46px); line-height: 1.12; letter-spacing: -.03em; }
+.dz .docs-title-row > div:first-child { flex: 1 1 0; }
+.dz .dp-badges { margin-top: 20px; }
+.dz .dp-badges span { background: var(--soft); color: var(--muted); padding: 6px 14px; font-size: 13px; }
+.dz .docs-body .tiptap-content p, .dz .docs-body .tiptap-content li { font-size: 17px; line-height: 1.75; color: var(--text); }
+.dz .docs-body .tiptap-content ul { padding-left: 22px; }
+.dz .docs-body .tiptap-content h1, .dz .docs-body .tiptap-content h2 { margin-top: 2.4rem; font-size: 30px; }
+.dz .docs-body .tiptap-content h1::before, .dz .docs-body .tiptap-content h2::before { width: 24px; }
+.dz .docs-toc { padding: 8px 0 18px 8px; }
+.dz .docs-toc-title { margin-bottom: 14px; color: var(--ink); }
+.dz .dt-link { padding: 7px 14px; font-size: 14px; line-height: 1.55; }
+.dz .dt-top { border-top: 2px solid rgba(200, 152, 64, .45); padding-top: 16px; }
+.dz .df-note { display: flex; align-items: flex-start; gap: 8px; margin: 40px 0 28px; color: var(--muted); font-size: 13.5px; }
+.dz .df-note svg { flex: none; margin-top: 2px; }
+.dz .df-pager { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.dz .df-pager button { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 16px 20px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); color: var(--muted); font: inherit; cursor: pointer; transition: border-color .2s; }
+.dz .df-pager button:hover { border-color: var(--gold); }
+.dz .df-pager .df-next { justify-content: space-between; text-align: right; }
+.dz .df-pager button > span { display: grid; gap: 2px; min-width: 0; }
+.dz .df-pager .df-next > span { text-align: left; }
+.dz .df-pager small { font-size: 13px; }
+.dz .df-pager b { overflow: hidden; color: var(--ink); font-size: 16px; text-overflow: ellipsis; white-space: nowrap; }
+.dz .df-pager svg { flex: none; }
+.dz .dp-ask { margin-top: 18px; margin-bottom: 4px; }
+@media (width <= 1100px) { .dz .docs-side, .dz .docs-main { margin-right: 0; } }
+@media (width <= 860px) { .dz .docs-side { border-right: 0; padding-right: 0; } }
+@media print { .dz .df-pager { display: none !important; } }
+.dz .docs-body .tiptap-content ul { list-style: disc; }
+.dz .docs-body .tiptap-content ol { list-style: decimal; padding-left: 22px; }
+.dz .df-pager button > span { justify-items: start; }
+.dz .df-pager small { display: block; padding: 0; text-align: left; letter-spacing: 0; text-transform: none; color: var(--muted); font-size: 13px; font-weight: 500; }

@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, nextTick, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useDocsStore } from '../stores/docs'
+import { ChevronRight } from 'lucide-vue-next'
 import { icons } from '../icons'
 import SidebarPageItem from './SidebarPageItem.vue'
 
@@ -55,9 +56,10 @@ watch(
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>Daftar Isi
         </router-link>
       </li>
-      <li v-for="cat in docsStore.categories" :key="cat.id">
-        <router-link :to="`/docs/${cat.slug}`" class="ds-cat" :class="{ active: activeCategory?.id === cat.id }" @click="$emit('navigate')">{{ cat.name }}</router-link>
+      <li v-for="(cat, ci) in docsStore.categories" :key="cat.id">
+        <router-link :to="`/docs/${cat.slug}`" class="ds-cat" :class="{ active: activeCategory?.id === cat.id, here: activeCategory?.id === cat.id && route.name === 'category-page' }" @click="$emit('navigate')"><i class="ds-no">{{ String(ci + 1).padStart(2, '0') }}</i><span class="ds-name">{{ cat.name }}</span><ChevronRight v-if="cat.pages?.length" :size="14" class="ds-chev" :class="{ open: activeCategory?.id === cat.id }" /></router-link>
         <ul v-if="activeCategory?.id === cat.id && activeCategory.pages?.length" class="ds-pages">
+          <li class="ds-item"><div class="ds-row"><router-link :to="`/docs/${cat.slug}`" class="ds-link" :class="{ active: route.name === 'category-page' }" style="padding-left: 10px" @click="$emit('navigate')">Ikhtisar bab</router-link></div></li>
           <SidebarPageItem v-for="page in activeCategory.pages" :key="page.id" :category="activeCategory" :page="page" @navigate="$emit('navigate')" />
         </ul>
       </li>

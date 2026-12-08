@@ -228,3 +228,83 @@
 .dz .bab-acc-card li a:hover{background-size: 100% 1px; color: var(--gold);}
 .dz .bab-acc-card li a::after{content: " \2192"; opacity: 0; transition: opacity 0.2s; color: var(--gold);}
 .dz .bab-acc-card li a:hover::after{opacity: 1;}
+
+/* ===== Revisi Beranda sesuai desain ===== */
+.dz .notice-card .notice-pill{display: inline-block; padding: 4px 12px; border: 1px solid rgba(226, 184, 102, 0.45); border-radius: 999px; color: var(--gold-2); font-size: 11px; font-weight: 700;}
+.dz .notice-card .notice-btn{display: inline-flex; align-items: center; padding: 11px 20px; border-radius: 999px; background: var(--gold); color: #04122e; font-size: 13px;}
+.dz .notice-card .notice-btn:hover{background: var(--gold-2);}
+
+/* Topik Dokumentasi: daftar bab + panel */
+.dz .bab-split{display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 20px; align-items: stretch;}
+.dz .bab-list{margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; align-content: start;}
+.dz .bab-list button{display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 14px; border: 1px solid transparent; border-radius: 12px; background: none; color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer;}
+.dz .bab-list button:hover{background: var(--soft);}
+.dz .bab-list button.on{border-color: var(--gold); background: var(--surface); box-shadow: var(--shadow);}
+.dz .bab-list i{flex: none; min-width: 20px; color: var(--gold-ink); font-size: 11px; font-style: normal; font-weight: 800; letter-spacing: 0.06em;}
+.dz .bab-list span{flex: 1 1 0%; min-width: 0; line-height: 1.35;}
+.dz .bab-list em{flex: none; min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--soft); color: var(--muted); font-size: 11px; font-style: normal; font-weight: 700; text-align: center;}
+.dz .bab-list button.on em{background: var(--gold-soft); color: var(--gold-ink);}
+.dz .bab-panel{padding: clamp(24px, 3vw, 40px); border-radius: 20px; background: radial-gradient(circle at 92% 8%, rgba(200, 152, 64, 0.2), transparent 40%), linear-gradient(140deg, #04122e, #0d2758); color: #fff;}
+.dz .bab-panel small{color: var(--gold-2); font-size: 12px; font-weight: 800;}
+.dz .bab-panel h3{color: #fff; margin: 10px 0 12px; font-size: clamp(22px, 2.6vw, 30px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.2;}
+.dz .bab-panel > p{max-width: 620px; margin: 0 0 22px; color: rgb(211, 222, 239); font-size: 14.5px; line-height: 1.7;}
+.dz .bab-panel ul{margin: 0; padding: 18px 0 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 36px; border-top: 1px solid rgba(255, 255, 255, 0.16);}
+.dz .bab-panel li{font-size: 13.5px; line-height: 1.5;}
+.dz .bab-panel li > span, .dz .bab-panel li > a{display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; color: rgb(232, 239, 250);}
+.dz .bab-panel li > a{text-decoration: none; border-radius: 6px;}
+.dz .bab-panel li > a svg{flex: none; color: var(--gold-2); transition: transform 0.2s;}
+.dz .bab-panel li > a:hover{color: #fff;}
+.dz .bab-panel li > a:hover svg{transform: translateX(3px);}
+
+/* Dokumen Diperbarui (ringkas, 2 kolom) */
+.dz .ld.compact .ld-list{grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;}
+.dz .ld.compact .ld-main{padding: 12px 16px; gap: 14px; border-radius: 12px; box-shadow: none;}
+.dz .ld.compact .ld-ico{width: 38px; height: 44px; border-radius: 10px; background: var(--gold-soft); color: var(--gold-ink);}
+.dz .ld.compact .ld-ico em{display: none;}
+.dz .ld.compact .ld-ico svg{margin-top: 0;}
+.dz .ld.compact .ld-body b{font-size: 13.5px; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;}
+.dz .ld.compact .ld-chip{display: none;}
+.dz .ld.compact .ld-body small{font-size: 12px;}
+.dz .ld.compact .ld-rev{padding: 3px 9px; font-size: 11px;}
+.dz .ld.compact .ld-go{flex: none; color: var(--muted);}
+
+/* Lampiran */
+.dz .annex2-bar{display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px;}
+.dz .annex2-chips{display: flex; flex-wrap: wrap; gap: 8px;}
+.dz .annex2-chips button{display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;}
+.dz .annex2-chips button span{color: var(--muted); font-size: 11px;}
+.dz .annex2-chips button.on{border-color: var(--navy); background: var(--navy); color: #fff;}
+.dz .annex2-chips button.on span{color: rgba(255, 255, 255, 0.7);}
+.dz .annex2-search{display: flex; align-items: center; gap: 8px; width: 240px; max-width: 100%; height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--muted); box-sizing: border-box;}
+.dz .annex2-search input{flex: 1 1 0%; min-width: 0; height: 100%; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 13px; outline: none;}
+.dz .annex2-grid{margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;}
+.dz .annex2-grid button{display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: border-color 0.2s, transform 0.2s;}
+.dz .annex2-grid button:hover{border-color: var(--gold); transform: translateY(-1px);}
+.dz .annex2-ico{flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--soft); color: var(--muted);}
+.dz .annex2-txt{min-width: 0; display: grid; gap: 2px;}
+.dz .annex2-txt b{font-size: 13px; font-weight: 700; line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;}
+.dz .annex2-txt small{color: var(--muted); font-size: 11.5px;}
+.dz .annex2-empty{padding: 24px; text-align: center; color: var(--muted);}
+.dz .annex2-more{display: flex; justify-content: center; margin-top: 22px;}
+.dz .annex2-more button{padding: 9px 22px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;}
+.dz .annex2-more button:hover{border-color: var(--gold);}
+
+@media (width <= 900px){
+  .dz .bab-split{grid-template-columns: minmax(0, 1fr);}
+  .dz .annex2-grid{grid-template-columns: repeat(2, minmax(0, 1fr));}
+  .dz .ld.compact .ld-list{grid-template-columns: minmax(0, 1fr);}
+}
+@media (width <= 560px){
+  .dz .bab-panel ul{grid-template-columns: minmax(0, 1fr);}
+  .dz .annex2-grid{grid-template-columns: minmax(0, 1fr);}
+  .dz .annex2-search{width: 100%;}
+}
+
+/* Kotak pencarian hero: tombol "Tanya TOMS" + cincin emas saat fokus */
+.dz .search button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.dz .search { transition: box-shadow 0.2s; }
+.dz .search:focus-within { box-shadow: 0 0 0 2px var(--gold), rgba(2, 10, 28, 0.45) 0px 18px 40px; }
+/* Saran pencarian hero boleh keluar dari tepi hero (menimpa strip statistik seperti di desain) */
+.dz .hero { overflow: visible; }
+.dz .hero-shade { border-radius: inherit; }
+.dz .hero .hero-content { z-index: 6; }

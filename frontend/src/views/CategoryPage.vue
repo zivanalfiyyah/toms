@@ -4,6 +4,9 @@ import { useDocsStore } from '../stores/docs'
 import { useAuthStore } from '../stores/auth'
 import { icons } from '../icons'
 import EditPageLink from '../components/EditPageLink.vue'
+import DocHead from '../components/DocHead.vue'
+import DocAsk from '../components/DocAsk.vue'
+import DocFoot from '../components/DocFoot.vue'
 import TiptapRenderer from '../components/TiptapRenderer.vue'
 import TableOfContents from '../components/TableOfContents.vue'
 import DocsShell from '../components/DocsShell.vue'
@@ -113,47 +116,23 @@ onMounted(() => {
   if (!docsStore.categories.length) docsStore.fetchCategories()
 })
 
+function toTop() {
+  document.querySelector('.docs-body')?.scrollTo({ top: 0, behavior: 'smooth' })
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
 function slugify(text) {
   return text.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
 }
 </script>
 <template>
   <div class="dz">
-    <section v-if="cat" class="page-hero">
-      <div class="shell">
-        <div>
-          <span class="eyebrow light">BAB {{ catNumber }} • KATEGORI DOKUMENTASI</span>
-          <h1>{{ cat.name }}</h1>
-          <p v-if="cat.pages?.length">{{ cat.pages.length }} sub-bab yang memuat total {{ totalTopics }} topik dalam panduan TOMS.</p>
-          <p v-else-if="cat.description">{{ cat.description }}</p>
-        </div>
-      </div>
-    </section>
-    <section v-else class="page-hero"><div class="shell"><div><span class="eyebrow light">KATEGORI DOKUMENTASI</span><h1>Dokumentasi</h1></div></div></section>
-
     <DocsShell :no-toc="!(pageHeadings.length || cat?.pages?.length)" :title="cat?.name || 'Daftar Isi'">
       <div class="docs-main">
         <div v-if="docsStore.error" class="fetch-error">{{ docsStore.error }}</div>
         <p v-else-if="!cat" class="state">{{ docsStore.loading ? 'Memuat…' : 'Kategori tidak ditemukan.' }}</p>
         <template v-else>
-          <div class="breadcrumb">
-            <button type="button" @click="router.push('/')">Beranda</button>
-            <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg><button type="button" @click="router.push('/daftar-isi')">Dokumentasi</button></span>
-            <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg><b>{{ cat.name }}</b></span>
-          </div>
-
-          <div class="cat-bar">
-            <p class="docs-meta">{{ cat.pages?.length ? `${cat.pages.length} sub-bab` : 'Kategori' }}<template v-if="cat.revision"> • <span class="docs-rev">{{ cat.revision_label }}</span> • Diperbarui {{ fmtDate(cat.updated_at) }}</template></p>
-            <div class="docs-actions">
-              <button type="button" class="docs-copy docs-like" :class="{ on: like.liked }" :disabled="like.busy" @click="toggleLike">
-                <svg width="15" height="15" viewBox="0 0 24 24" :fill="like.liked ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-4.4-9.3-9A5.2 5.2 0 0 1 12 6.6 5.2 5.2 0 0 1 21.3 12C19 16.6 12 21 12 21z"></path></svg>{{ like.liked ? 'Disukai' : 'Suka' }}<b class="docs-count">{{ like.count }}</b>
-              </button>
-              <button type="button" class="docs-copy docs-dl" :disabled="dl.busy" @click="doDownload">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"></path></svg>{{ dl.busy ? 'Menyiapkan…' : 'Unduh PDF' }}
-              </button>
-            </div>
-          </div>
-          <p v-if="dl.msg" class="docs-dl-err" role="alert">{{ dl.msg }}</p>
+          <DocHead :title="cat.name" :revision="cat.revision ? cat.revision_label : ''" :updated="cat.revision ? fmtDate(cat.updated_at) : ''" :liked="like.liked" :like-count="like.count" :liking="like.busy" :dl-busy="dl.busy" :dl-msg="dl.msg" @like="toggleLike" @download="doDownload" />
 
           <div ref="contentEl" class="docs-body" tabindex="-1">
             <p v-if="cat.description" class="docs-lead">{{ cat.description }}</p>
@@ -178,23 +157,19 @@ function slugify(text) {
             <EditPageLink v-if="auth.canEdit" :to="`/docs/${cat.slug}/edit`" />
           </div>
 
-          <div class="pager">
-            <button v-if="prevCategory" type="button" @click="router.push(`/docs/${prevCategory.slug}`)">
-              <small>← Sebelumnya</small><b>{{ prevCategory.name }}</b><span>BAB {{ String(currentCategoryIndex).padStart(2, '0') }}</span>
-            </button>
-            <button v-if="nextCategory" type="button" class="next" @click="router.push(`/docs/${nextCategory.slug}`)">
-              <small>Berikutnya →</small><b>{{ nextCategory.name }}</b><span>BAB {{ String(currentCategoryIndex + 2).padStart(2, '0') }}</span>
-            </button>
-          </div>
+          <DocFoot :revision="cat.revision ? cat.revision_label : ''" :prev="prevCategory && { title: prevCategory.name }" :next="nextCategory && { title: nextCategory.name }" @prev="router.push(`/docs/${prevCategory.slug}`)" @next="router.push(`/docs/${nextCategory.slug}`)" />
+
+          <DocAsk :title="cat.name" />
         </template>
       </div>
 
       <TableOfContents v-if="cat && pageHeadings.length" :headings="pageHeadings" />
-      <aside v-else-if="cat?.pages?.length" class="docs-toc" aria-label="Pada halaman ini">
-        <p class="docs-toc-title">Pada halaman ini</p>
+      <aside v-else-if="cat?.pages?.length" class="docs-toc" aria-label="Di halaman ini">
+        <p class="docs-toc-title">Di halaman ini</p>
         <ul>
           <li v-for="page in cat.pages" :key="page.id"><a :href="`#sub-${slugify(page.title)}`" class="dt-link" :title="page.title">{{ page.title }}</a></li>
         </ul>
+        <button type="button" class="dt-top" @click="toTop">↑ Kembali ke atas</button>
       </aside>
     </DocsShell>
   </div>

@@ -29,6 +29,7 @@ const routes = [
   { path: '/informasi/:id', name: 'info-detail', component: () => import('../views/InfoDetailPage.vue') },
   { path: '/daftar-isi', name: 'toc', component: TocPage },
   { path: '/faq', name: 'faq', component: FaqPage },
+  { path: '/tanya-toms', name: 'tanya-toms', component: () => import('../views/TanyaTomsPage.vue') },
   { path: '/dokumen-terbaru', name: 'latest-docs', component: () => import('../views/LatestDocsPage.vue'), meta: { loginPopup: true } },
   { path: '/bantuan', name: 'bantuan', component: HelpPage },
   { path: '/panduan-penggunaan', name: 'panduan', component: UserGuidePage },

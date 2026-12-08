@@ -54,7 +54,7 @@ function toggle() {
 </script>
 
 <template>
-  <li class="ds-item">
+  <li class="ds-item" :class="{ 'has-kids': page.children?.length }">
     <div class="ds-row">
       <router-link :to="to" class="ds-link" :class="{ active: isActive }" :style="{ paddingLeft: `${10 + depth * 14}px` }" @click="$emit('navigate')">{{ page.title }}</router-link>
       <button

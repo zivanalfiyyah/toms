@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import api from '../api'
 import { downloadPdf } from '../utils/downloadPdf'
 
-const props = defineProps({ limit: { type: Number, default: 6 }, paginate: { type: Boolean, default: false } })
+const props = defineProps({ limit: { type: Number, default: 6 }, paginate: { type: Boolean, default: false }, compact: { type: Boolean, default: false } })
 const router = useRouter()
 const rows = ref([])
 const loading = ref(true)
@@ -38,7 +38,7 @@ const empty = computed(() => !loading.value && !rows.value.length)
 </script>
 
 <template>
-  <div class="ld">
+  <div class="ld" :class="{ compact }">
     <ul v-if="rows.length" class="ld-list">
       <li v-for="r in rows" :key="r.id" class="ld-row">
         <button type="button" class="ld-main" @click="router.push(r.to)">
@@ -52,8 +52,9 @@ const empty = computed(() => !loading.value && !rows.value.length)
             </small>
           </span>
           <span class="ld-rev" :title="isNew(r) ? 'Dokumen baru' : 'Dokumen diperbarui'">{{ r.revision_label }}</span>
+          <svg v-if="compact" class="ld-go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M14 7l5 5-5 5"></path></svg>
         </button>
-        <button type="button" class="ld-dl" :disabled="busy === r.id" @click="dl(r)">
+        <button v-if="!compact" type="button" class="ld-dl" :disabled="busy === r.id" @click="dl(r)">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"></path></svg>{{ busy === r.id ? '…' : 'Unduh' }}
         </button>
       </li>

@@ -59,12 +59,10 @@
         <button v-if="showSidebar" class="icon-btn sb-toggle" aria-label="Buka daftar bab" @click="$emit('toggle-sidebar')">
           <span v-html="icons.menu"></span>
         </button>
-        <button class="icon-btn" aria-label="Cari dokumentasi (Ctrl K)" title="Cari dokumentasi (Ctrl K)" @click="$emit('open-search')">
-          <span v-html="icons.search"></span>
-        </button>
-        <!-- Notifikasi hanya untuk pengguna yang sudah login -->
-        <button v-if="auth.isLoggedIn" class="icon-btn" aria-label="Notifikasi" title="Notifikasi: Informasi & Pengumuman" @click="go('/informasi')">
-          <span v-html="icons.bell"></span>
+        <button class="search-btn" :aria-label="`Cari dokumentasi (${kbdLabel})`" :title="`Cari dokumentasi (${kbdLabel})`" @click="$emit('open-search')">
+          <span class="ic" v-html="icons.search"></span>
+          <span class="sb-label">Cari</span>
+          <kbd>{{ kbdLabel }}</kbd>
         </button>
         <button class="theme-btn" :aria-label="themeStore.dark ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'" @click="themeStore.toggle()">
           <span class="ic" v-html="themeStore.dark ? icons.sun : icons.moon"></span>
@@ -73,15 +71,23 @@
         <div v-if="auth.isLoggedIn" ref="userEl" class="user-menu">
           <button class="profile" aria-haspopup="menu" :aria-expanded="menu === 'user'" @click="toggle('user')">
             <span>{{ initials }}</span>
-            <i><b>{{ shortName }}</b><small>{{ roleLabel }}</small></i>
+            <b class="pf-name">{{ shortName }}</b>
             <em class="caret"></em>
           </button>
           <div v-if="menu === 'user'" class="user-dropdown" role="menu">
-            <div class="ud-head"><b>{{ auth.user?.name }}</b><small>{{ auth.user?.email }} • {{ roleLabel }}</small></div>
-            <button v-if="auth.canEdit" role="menuitem" @click="go('/admin')">Panel Admin</button>
-            <button role="menuitem" @click="go('/akun')">Akun Saya</button>
-            <button role="menuitem" @click="go('/akun/disukai')">Disukai ({{ likes.count }})</button>
-            <button role="menuitem" class="danger" @click="logout">Keluar</button>
+            <div class="ud-head"><b>{{ auth.user?.name }}</b><small>{{ auth.user?.email }}</small></div>
+            <button v-if="auth.canEdit" role="menuitem" @click="go('/admin')">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg> Dashboard Admin
+            </button>
+            <button role="menuitem" @click="go('/akun')">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg> Akun Saya
+            </button>
+            <button role="menuitem" @click="go('/akun/disukai')">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 5.6a5 5 0 0 0-7.1 0L12 7.3l-1.7-1.7a5 5 0 0 0-7.1 7.1L12 21.5l8.8-8.8a5 5 0 0 0 0-7.1z"></path></svg> Disukai ({{ likes.count }})
+            </button>
+            <button role="menuitem" class="danger" @click="logout">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"></path><path d="M4 9h11a5 5 0 0 1 5 5v6"></path></svg> Keluar
+            </button>
           </div>
         </div>
         <button v-else class="login-btn" @click="go('/login')">Login</button>
@@ -150,7 +156,7 @@ function onDown(e) {
 }
 const initials = computed(() => (auth.user?.name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase())
 const shortName = computed(() => (auth.user?.name || '').split(/\s+/).slice(0, 2).join(' '))
-const roleLabel = computed(() => ({ admin: 'Admin', editor: 'Editor', viewer: 'Viewer' }[auth.roleNames[0]] || 'Viewer'))
+const kbdLabel = typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent) ? '⌘K' : 'Ctrl K'
 async function logout() {
   menu.value = ''
   mobileOpen.value = false

@@ -147,3 +147,78 @@ html:not(.is-scrolled) body:has(.hero) .header .profile > span, html:not(.is-scr
 .header .profile b { font-size: 14px; }
 .header .m-only { display: none; }
 @media (width <= 760px){ .header .nav .m-only { display: flex; } .header .nav .m-only.danger { color: rgb(192, 57, 43); } }
+
+/* ===== Navbar melayang (pill) sesuai desain =====
+   Animasi menu tetap seperti semula: garis emas di bawah item (scaleX) saat hover/aktif, caret berputar,
+   dan latar pil menggelap saat halaman di-scroll. Latar kaca memakai ::before supaya
+   backdrop-filter tidak membuat menu `position: fixed` (mega-menu) ikut bergeser. */
+.header, html:not(.is-scrolled) body:has(.hero) .header, html:not(.is-scrolled) body:has(.page-hero) .header { height: 78px; background: transparent; border-bottom: 0; box-shadow: none; pointer-events: none; }
+.header .nav-wrap { position: relative; isolation: isolate; pointer-events: auto; height: 56px; margin-top: 11px; padding: 0 9px 0 20px; gap: 8px; }
+.header .nav-wrap::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 20px; background: rgba(4, 18, 46, 0.62); border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 12px 32px rgba(2, 10, 28, 0.28); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); transition: background 0.3s, box-shadow 0.3s, border-color 0.3s; }
+html.is-scrolled .header .nav-wrap::before { background: rgba(4, 18, 46, 0.95); border-color: rgba(255, 255, 255, 0.14); box-shadow: 0 14px 36px rgba(2, 10, 28, 0.4); }
+.header.header.header.header .nav-wrap .logo-img { filter: brightness(0) invert(1) !important; background: none !important; padding: 0 !important; border-radius: 0 !important; box-shadow: none !important; height: 34px !important; }
+.header .nav-actions { gap: 8px; }
+
+.header .search-btn { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 8px 0 14px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 999px; background: rgba(255, 255, 255, 0.06); color: rgba(255, 255, 255, 0.9); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: background 0.2s, border-color 0.2s; }
+.header .search-btn:hover { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.3); }
+.header .search-btn .ic { display: grid; place-items: center; }
+.header .search-btn svg { width: 15px; height: 15px; }
+.header .search-btn kbd { margin-left: 12px; padding: 2px 7px; border-radius: 7px; background: rgba(255, 255, 255, 0.12); color: rgba(255, 255, 255, 0.8); font: inherit; font-size: 11px; }
+.header .nav-actions .theme-btn { border-color: rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.06); color: #fff; backdrop-filter: none; transition: background 0.2s, border-color 0.2s; }
+.header .nav-actions .theme-btn:hover { background: rgba(255, 255, 255, 0.14); }
+.header .nav-actions .profile { height: 38px; margin-left: 0; padding: 0 12px 0 4px; gap: 8px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 999px; background: rgba(255, 255, 255, 0.06); color: #fff; transition: background 0.2s; }
+.header .nav-actions .profile:hover { background: rgba(255, 255, 255, 0.14); }
+.header .nav-actions .profile > span { width: 28px; height: 28px; background: var(--gold); color: rgb(4, 18, 46); font-size: 11px; }
+.header .nav-actions .profile .pf-name { font-size: 13px; font-weight: 700; }
+.header .nav-actions .login-btn { margin-left: 0; }
+.header .nav-actions .mobile-menu { color: #fff; }
+
+.header .user-dropdown { top: calc(100% + 18px); min-width: 240px; padding: 10px; border-radius: 16px; box-shadow: 0 24px 60px rgba(4, 18, 46, 0.28); }
+.header .ud-head { margin-bottom: 6px; padding: 8px 10px 12px; }
+.header .ud-head b { color: var(--ink); font-size: 13.5px; }
+.header .user-dropdown > button { display: flex; align-items: center; gap: 10px; padding: 10px; font-size: 13.5px; }
+.header .user-dropdown > button svg { flex: none; color: var(--muted); }
+.header .user-dropdown > button.danger { color: var(--text); }
+.header .nav .nav-menu { top: calc(100% + 10px); }
+.header .nav .mega-menu { top: 78px; }
+
+@media (width > 760px) {
+  .header .nav { gap: 2px; margin-left: 18px; }
+  .header .nav > button, .header .nav-drop > button { position: relative; align-self: center; height: 38px; padding: 0 14px; border-radius: 12px; color: rgba(255, 255, 255, 0.82) !important; font-size: 13.5px; font-weight: 600; transition: color 0.2s; }
+  .header .nav > button::after, .header .nav-drop > button::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: -9px; top: auto; z-index: 1; height: 4px; border-radius: 4px 4px 0 0; background: var(--gold); transform: scaleX(0); opacity: 1; transition: 0.2s; }
+  .header .nav > button:hover, .header .nav-drop > button:hover, .header .nav > button.active, .header .nav-drop > button.active, .header .nav-drop > button.open { color: #fff !important; }
+  .header .nav > button.active::after, .header .nav-drop > button.active::after, .header .nav-drop > button.open::after { transform: scaleX(1); }
+  .header .nav > button.active, .header .nav-drop > button.active { font-weight: 700; }
+}
+@media (width <= 1050px) { .header .search-btn kbd { display: none; } }
+@media (width <= 760px) {
+  .header .nav-wrap { height: 52px; padding: 0 8px 0 14px; }
+  .header .nav-wrap::before { border-radius: 16px; }
+  .header .nav { top: calc(100% + 8px); border: 1px solid var(--border); border-radius: 16px; }
+  .header .search-btn { display: none; }
+  .header .nav .mega-menu { top: auto; }
+}
+
+/* ===== Saat di-scroll (tema terang): pill putih, teks gelap, menyesuaikan latar halaman ===== */
+html.is-scrolled:not([data-theme="dark"]) .header .nav-wrap::before { background: rgba(255, 255, 255, 0.96); border-color: rgba(4, 18, 46, 0.08); box-shadow: 0 12px 32px rgba(4, 18, 46, 0.14); }
+html.is-scrolled:not([data-theme="dark"]) .header.header.header.header .nav-wrap .logo-img { filter: none !important; }
+@media (width > 760px) {
+  html.is-scrolled:not([data-theme="dark"]) .header .nav > button, html.is-scrolled:not([data-theme="dark"]) .header .nav-drop > button { color: var(--ink) !important; opacity: .78; }
+  html.is-scrolled:not([data-theme="dark"]) .header .nav > button:hover, html.is-scrolled:not([data-theme="dark"]) .header .nav-drop > button:hover, html.is-scrolled:not([data-theme="dark"]) .header .nav > button.active, html.is-scrolled:not([data-theme="dark"]) .header .nav-drop > button.active, html.is-scrolled:not([data-theme="dark"]) .header .nav-drop > button.open { color: var(--ink) !important; opacity: 1; }
+}
+html.is-scrolled:not([data-theme="dark"]) .header .search-btn, html.is-scrolled:not([data-theme="dark"]) .header .nav-actions .theme-btn, html.is-scrolled:not([data-theme="dark"]) .header .nav-actions .profile { border-color: rgba(4, 18, 46, 0.14); background: #fff; color: var(--ink); }
+html.is-scrolled:not([data-theme="dark"]) .header .search-btn:hover, html.is-scrolled:not([data-theme="dark"]) .header .nav-actions .theme-btn:hover, html.is-scrolled:not([data-theme="dark"]) .header .nav-actions .profile:hover { background: rgba(4, 18, 46, 0.05); }
+html.is-scrolled:not([data-theme="dark"]) .header .search-btn kbd { background: rgba(4, 18, 46, 0.07); color: var(--muted); }
+html.is-scrolled:not([data-theme="dark"]) .header .nav-actions .mobile-menu { color: var(--ink); }
+
+/* Halaman tanpa hero (Login, dll.): pill putih sejak awal */
+html:not([data-theme="dark"]) body:not(:has(.hero, .page-hero)) .header .nav-wrap::before { background: rgba(255, 255, 255, 0.96); border-color: rgba(4, 18, 46, 0.08); box-shadow: 0 12px 32px rgba(4, 18, 46, 0.14); }
+html:not([data-theme="dark"]) body:not(:has(.hero, .page-hero)) .header.header.header.header .nav-wrap .logo-img { filter: none !important; }
+@media (width > 760px) {
+  html:not([data-theme="dark"]) body:not(:has(.hero, .page-hero)) .header .nav > button, html:not([data-theme="dark"]) body:not(:has(.hero, .page-hero)) .header .nav-drop > button { color: var(--ink) !important; opacity: .78; }
+  html:not([data-theme="dark"]) body:not(:has(.hero, .page-hero)) .header .nav > button:hover, html:not([data-theme="dark"]) body:not(:has(.hero, .page-hero)) .header .nav-drop > button:hover, html:not([data-theme="dark"]) body:not(:has(.hero, .page-hero)) .header .nav > button.active, html:not([data-theme="dark"]) body:not(:has(.hero, .page-hero)) .header .nav-drop > button.active, html:not([data-theme="dark"]) body:not(:has(.hero, .page-hero)) .header .nav-drop > button.open { color: var(--ink) !important; opacity: 1; }
+}
+html:not([data-theme="dark"]) body:not(:has(.hero, .page-hero)) .header .search-btn, html:not([data-theme="dark"]) body:not(:has(.hero, .page-hero)) .header .nav-actions .theme-btn, html:not([data-theme="dark"]) body:not(:has(.hero, .page-hero)) .header .nav-actions .profile { border-color: rgba(4, 18, 46, 0.14); background: #fff; color: var(--ink); }
+html:not([data-theme="dark"]) body:not(:has(.hero, .page-hero)) .header .search-btn:hover, html:not([data-theme="dark"]) body:not(:has(.hero, .page-hero)) .header .nav-actions .theme-btn:hover, html:not([data-theme="dark"]) body:not(:has(.hero, .page-hero)) .header .nav-actions .profile:hover { background: rgba(4, 18, 46, 0.05); }
+html:not([data-theme="dark"]) body:not(:has(.hero, .page-hero)) .header .search-btn kbd { background: rgba(4, 18, 46, 0.07); color: var(--muted); }
+html:not([data-theme="dark"]) body:not(:has(.hero, .page-hero)) .header .nav-actions .mobile-menu { color: var(--ink); }
