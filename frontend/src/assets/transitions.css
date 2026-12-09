@@ -36,9 +36,37 @@
   z-index: 2;
 }
 
+/* 4. Efek muncul saat scroll (diatur oleh utils/scrollReveal.js).
+      Keadaan tersembunyi hanya berlaku bila JS aktif (html.sr-on), jadi tanpa
+      JS konten tetap terlihat. Atribut dihapus otomatis setelah animasi selesai. */
+:root.sr-on [data-sr] {
+  opacity: 0;
+  transform: translateY(20px);
+}
+
+:root.sr-on [data-sr='in'] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.6s cubic-bezier(0.22, 0.61, 0.36, 1) var(--sr-delay, 0ms),
+    transform 0.6s cubic-bezier(0.22, 0.61, 0.36, 1) var(--sr-delay, 0ms);
+}
+
+@media print {
+  :root.sr-on [data-sr] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
 /* 3. Hormati pengaturan "kurangi gerakan" di sistem pengguna. */
 @media (prefers-reduced-motion: reduce) {
   .page-enter {
     animation: none;
+  }
+
+  :root.sr-on [data-sr] {
+    opacity: 1;
+    transform: none;
   }
 }

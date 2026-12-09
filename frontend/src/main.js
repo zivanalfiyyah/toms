@@ -16,6 +16,8 @@ import './assets/latest-docs.css'
 import './assets/admin-pages.css'
 import './assets/admin-design.css'
 import './assets/transitions.css'
+import { initScrollReveal } from './utils/scrollReveal'
 
 createApp(App).use(createPinia()).use(router).mount('#app')
+initScrollReveal()
 
